@@ -41,20 +41,50 @@ export function Reveal({
       return;
     }
 
+    const revealIfInView = () => {
+      const rect = node.getBoundingClientRect();
+      if (rect.top <= window.innerHeight * 1.05 && rect.bottom >= -120) {
+        setVisible(true);
+        return true;
+      }
+      // Also reveal if already scrolled past above the current viewport
+      if (rect.bottom < 0) {
+        setVisible(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (revealIfInView()) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
             setVisible(true);
-            observer.unobserve(entry.target);
+            observer.disconnect();
+            window.removeEventListener("scroll", onScroll);
+            break;
           }
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.01, rootMargin: "100px 0px 100px 0px" }
     );
 
+    const onScroll = () => {
+      if (revealIfInView()) {
+        observer.disconnect();
+        window.removeEventListener("scroll", onScroll);
+      }
+    };
+
     observer.observe(node);
-    return () => observer.disconnect();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   return (
@@ -87,20 +117,45 @@ export function HairlineRule({ className = "" }: { className?: string }) {
       return;
     }
 
+    const revealIfInView = () => {
+      const rect = node.getBoundingClientRect();
+      if (rect.top <= window.innerHeight * 1.08) {
+        setVisible(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (revealIfInView()) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
             setVisible(true);
-            observer.unobserve(entry.target);
+            observer.disconnect();
+            window.removeEventListener("scroll", onScroll);
+            break;
           }
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.01, rootMargin: "100px 0px 100px 0px" }
     );
 
+    const onScroll = () => {
+      if (revealIfInView()) {
+        observer.disconnect();
+        window.removeEventListener("scroll", onScroll);
+      }
+    };
+
     observer.observe(node);
-    return () => observer.disconnect();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   return (

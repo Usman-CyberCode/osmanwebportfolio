@@ -207,12 +207,30 @@ export function HeroSection() {
             {PORTFOLIO_DATA.intro}
           </p>
 
+          {/* Primary & Secondary Action Buttons */}
+          <div className="animate-hero-fade delay-400 mt-7 flex flex-wrap items-center gap-3">
+            <a
+              href="#projects"
+              className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#df1f28] to-[#b11119] px-5 py-2.5 text-[13px] font-semibold tracking-wide text-white shadow-[0_10px_28px_rgba(220,30,38,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:from-[#ef233c] hover:to-[#c8141e] hover:shadow-[0_12px_34px_rgba(220,30,38,0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dc1e26] xl:gap-2.5 xl:px-6 xl:py-3 xl:text-sm"
+            >
+              <span>View My Projects</span>
+              <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </a>
+
+            <a
+              href="#contact"
+              className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-2.5 text-[13px] font-semibold tracking-wide text-white/90 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#dc1e26]/80 hover:bg-[#dc1e26]/12 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dc1e26] xl:px-6 xl:py-3 xl:text-sm"
+            >
+              <span>Contact Me</span>
+            </a>
+          </div>
 
           {/* Freelance Availability Indicator */}
           <div className="animate-hero-fade delay-500 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium tracking-[0.18em] text-white/80 uppercase">
             <span className="inline-flex items-center gap-2.5">
               <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-
+                <span className="animate-status-ring absolute inline-flex h-full w-full rounded-full bg-[#ef233c]" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#ef233c]" />
               </span>
               <GlobeIcon className="h-3.5 w-3.5 text-[#ef233c]" />
               <span>{PORTFOLIO_DATA.availability}</span>
@@ -249,11 +267,28 @@ export function HeroSection() {
           </div>
 
 
+          {/* Band 1: Core Technologies (Verifiable Real Stack) */}
+          <div className="animate-hero-fade delay-400 mt-7 border-t border-white/[0.1] pt-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-mono text-[11px] font-semibold tracking-[0.2em] text-[#ef233c] uppercase">
+                Core Stack
+              </h2>
+              <span className="text-[11px] text-white/45">Full Stack &amp; C++</span>
+            </div>
+            <div className="mt-3.5 flex flex-wrap gap-2">
+              {PORTFOLIO_DATA.coreTechnologies.slice(0, 8).map((tech) => (
+                <span
+                  key={tech}
+                  className="rounded-md border border-white/[0.1] bg-white/[0.035] px-2.5 py-1.5 text-[11px] leading-none font-medium text-white/82 transition-colors hover:border-[#dc1e26]/55 hover:bg-white/[0.06] hover:text-white"
+                >
+                  {tech}
+                </span>
+              ))}
+            </div>
+          </div>
+
           {/* Band 2: Real Project Highlights */}
-          <div
-            id="projects"
-            className="animate-hero-fade delay-500 mt-6 border-t border-white/[0.1] pt-5"
-          >
+          <div className="animate-hero-fade delay-500 mt-6 border-t border-white/[0.1] pt-5">
             <h2 className="font-mono text-[11px] font-semibold tracking-[0.2em] text-[#ef233c] uppercase">
               Featured Work
             </h2>
@@ -296,10 +331,7 @@ export function HeroSection() {
           </div>
 
           {/* Band 3: Real Social Links & Location */}
-          <div
-            id="contact"
-            className="animate-hero-fade delay-600 mt-6 border-t border-white/[0.1] pt-5"
-          >
+          <div className="animate-hero-fade delay-600 mt-6 border-t border-white/[0.1] pt-5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 {PORTFOLIO_DATA.socialLinks.map((social) => (
@@ -337,6 +369,23 @@ export function HeroSection() {
           </div>
         </aside>
       </div>
+
+      {/* Subtle Bottom Scroll Exploration Cue (Desktop) */}
+      <a
+        href="#about"
+        aria-label="Scroll to About section"
+        className="animate-hero-fade delay-600 group absolute bottom-5 left-1/2 z-30 hidden -translate-x-1/2 flex-col items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920] lg:flex"
+      >
+        <span className="font-mono text-[9px] tracking-[0.28em] text-[#A6A0A5] uppercase transition-colors group-hover:text-[#F5F2F2]">
+          Scroll to Explore
+        </span>
+        <span
+          aria-hidden="true"
+          className="relative h-7 w-px overflow-hidden bg-white/15"
+        >
+          <span className="animate-scroll-line absolute inset-x-0 top-0 h-full bg-[#E50920]" />
+        </span>
+      </a>
     </section>
   );
 }
