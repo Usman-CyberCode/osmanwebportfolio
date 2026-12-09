@@ -47,13 +47,12 @@ export const PORTFOLIO_DATA = {
   lastName: "TAHIR",
   brandName: "Usman Tahir",
   greeting: "Hello, I'm",
-  title: "Web Developer | Problem Solver in C++",
   intro:
     "I build modern, responsive and accessible web experiences using React, Next.js, TypeScript and modern web technologies.",
   statement: "Turning ideas into powerful digital experiences.",
-  availability: "Available for Freelance Projects",
-  location: "Safdarabad, Punjab, Pakistan",
-  portraitSrc: "/images/usman-portrait.png",
+  availability: "Available Worldwide for Freelance Projects",
+  location: "Pakistan",
+  portraitSrc: "/images/usman-portrait-v2.png",
   portraitAlt: "Portrait of Muhammad Usman Tahir, Full Stack Web Developer",
   email: "theycallmerut@gmail.com",
   navItems: [

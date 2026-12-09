@@ -72,11 +72,11 @@ export function ProjectCaseStudyModal({
     const ctx = gsap.context(() => {
       gsap.fromTo(
         contentRef.current,
-        { opacity: 0, y: 20 },
+        { opacity: 0.25, y: 14 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.48,
+          duration: 0.45,
           ease: "power3.out",
           clearProps: "transform,opacity",
         }
