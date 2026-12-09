@@ -1,293 +1,403 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import Image from "next/image";
+import gsap from "gsap";
 import { PORTFOLIO_DATA } from "@/data/portfolio";
 import { ArrowRightIcon, ArrowUpRightIcon, GitHubIcon } from "./Icons";
+import { ProjectCaseStudyModal } from "./ProjectCaseStudyModal";
+
+function getCircularOffset(index: number, active: number, total: number) {
+  let diff = index - active;
+  const half = Math.floor(total / 2);
+  if (diff > half) diff -= total;
+  if (diff < -half) diff += total;
+  return diff;
+}
 
 export function ProjectsSection() {
   const projects = PORTFOLIO_DATA.showcaseProjects;
+  const total = projects.length;
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [caseStudyOpen, setCaseStudyOpen] = useState(false);
+
+  const wheelContainerRef = useRef<HTMLDivElement>(null);
+  const wheelLockRef = useRef(0);
+  const wheelDeltaRef = useRef(0);
+  const dragStartYRef = useRef<number | null>(null);
+  const didDragRef = useRef(false);
+  const previewFrameRef = useRef<HTMLDivElement>(null);
+
   const selected = projects[selectedIndex] ?? projects[0];
-  const totalCount = String(projects.length).padStart(2, "0");
+  const totalLabel = String(total).padStart(2, "0");
+
+  const stepProject = useCallback(
+    (delta: number) => {
+      setSelectedIndex((prev) => (prev + delta + total) % total);
+    },
+    [total]
+  );
+
+  // Smooth GSAP image swap transition (honoring prefers-reduced-motion)
+  useEffect(() => {
+    const el = previewFrameRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const tween = gsap.fromTo(
+      el,
+      { opacity: 0.35, scale: 0.985 },
+      {
+        opacity: 1,
+        scale: 1,
+        duration: 0.45,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+      }
+    );
+
+    return () => {
+      tween.kill();
+    };
+  }, [selectedIndex]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowDown" || event.key === "ArrowRight") {
       event.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % projects.length);
+      stepProject(1);
     } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
       event.preventDefault();
-      setSelectedIndex((prev) => (prev - 1 + projects.length) % projects.length);
+      stepProject(-1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      setCaseStudyOpen(true);
     } else if (event.key === "Home") {
       event.preventDefault();
       setSelectedIndex(0);
     } else if (event.key === "End") {
       event.preventDefault();
-      setSelectedIndex(projects.length - 1);
+      setSelectedIndex(total - 1);
+    }
+  };
+
+  // Non-passive mouse wheel & trackpad detent on the left curved selector
+  useEffect(() => {
+    const node = wheelContainerRef.current;
+    if (!node) return;
+
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaY) < 4) return;
+      event.preventDefault();
+
+      const now = Date.now();
+      if (now - wheelLockRef.current < 250) return;
+
+      wheelDeltaRef.current += event.deltaY;
+      if (Math.abs(wheelDeltaRef.current) >= 28) {
+        stepProject(wheelDeltaRef.current > 0 ? 1 : -1);
+        wheelDeltaRef.current = 0;
+        wheelLockRef.current = now;
+      }
+    };
+
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, [stepProject]);
+
+  // Drag up/down interaction on the curved selector
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    dragStartYRef.current = event.clientY;
+    didDragRef.current = false;
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const diffY = event.clientY - dragStartYRef.current;
+    if (Math.abs(diffY) >= 44) {
+      stepProject(diffY < 0 ? 1 : -1);
+      dragStartYRef.current = event.clientY;
+      didDragRef.current = true;
+    }
+  };
+
+  const handlePointerUp = () => {
+    dragStartYRef.current = null;
+    if (didDragRef.current) {
+      window.setTimeout(() => {
+        didDragRef.current = false;
+      }, 60);
+    }
+  };
+
+  const handleItemClick = (index: number) => {
+    if (didDragRef.current) {
+      didDragRef.current = false;
+      return;
+    }
+    if (index === selectedIndex) {
+      setCaseStudyOpen(true);
+    } else {
+      setSelectedIndex(index);
     }
   };
 
   return (
-    <section
-      id="projects"
-      aria-labelledby="projects-heading"
-      className="relative overflow-hidden border-t border-white/[0.06] bg-[#080609] py-20 text-[#F5F2F2] sm:py-28 lg:py-32"
-    >
-      {/* Subtle Crimson Ambient Glow Matching Reference Composition */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[12%] left-[18%] h-[520px] w-[520px] -translate-x-1/2 rounded-full blur-[150px]"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(229, 9, 32, 0.14) 0%, rgba(163, 13, 25, 0.05) 50%, rgba(8, 6, 9, 0) 75%)",
-        }}
-      />
+    <>
+      <section
+        id="projects"
+        aria-labelledby="projects-heading"
+        className="relative overflow-hidden border-t border-white/[0.06] bg-[#080609] py-20 text-[#F5F2F2] sm:py-28 lg:py-32"
+      >
+        {/* Subtle Deep Crimson Ambient Backdrop Matching Reference */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-[18%] left-[22%] h-[500px] w-[500px] -translate-x-1/2 rounded-full blur-[150px]"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(229, 9, 32, 0.14) 0%, rgba(163, 13, 25, 0.04) 52%, rgba(8, 6, 9, 0) 75%)",
+          }}
+        />
 
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10 xl:px-12">
-        {/* Two-Column Editorial Showcase Inspired by Reference */}
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-14">
-          {/* ========================================================
-              LEFT COLUMN — Interactive Vertical Project Navigation
-             ======================================================== */}
-          <div className="lg:col-span-5">
-            <div className="flex items-center justify-between gap-4">
+        <div className="relative z-10 mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
+          {/* Two-Column Cinematic Showcase */}
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
+            {/* ========================================================
+                LEFT SIDE — Vertically Centered Curved Editorial Selector
+               ======================================================== */}
+            <div className="lg:col-span-5">
               <h2
                 id="projects-heading"
                 className="font-mono text-xs font-medium tracking-[0.26em] uppercase"
               >
                 <span className="text-[#E50920]">Projects</span>{" "}
-                <span className="text-[#A6A0A5]">({totalCount})</span>
+                <span className="text-[#A6A0A5]">({totalLabel})</span>
               </h2>
 
-              <span className="font-mono text-[11px] tracking-[0.18em] text-[#A6A0A5] lg:hidden">
-                {selected.number} / {totalCount}
-              </span>
-            </div>
+              {/* Mobile & Tablet Clean Vertical/Scrollable Selector (< lg) */}
+              <div
+                role="tablist"
+                aria-label="Select a project"
+                onKeyDown={handleKeyDown}
+                className="mt-5 flex gap-2.5 overflow-x-auto pb-2 lg:hidden"
+              >
+                {projects.map((project, index) => {
+                  const isActive = index === selectedIndex;
+                  return (
+                    <button
+                      key={project.slug}
+                      type="button"
+                      role="tab"
+                      id={`mobile-tab-${project.slug}`}
+                      aria-selected={isActive}
+                      onClick={() => setSelectedIndex(index)}
+                      className={`shrink-0 rounded-full border px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] ${
+                        isActive
+                          ? "border-[#E50920] bg-[#E50920]/15 text-[#F5F2F2]"
+                          : "border-white/12 bg-white/[0.02] text-[#A6A0A5] hover:border-white/30 hover:text-[#F5F2F2]"
+                      }`}
+                    >
+                      {project.name}
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Mobile Horizontal Scroll Selector (< lg) */}
-            <div
-              role="tablist"
-              aria-label="Select a project"
-              onKeyDown={handleKeyDown}
-              className="mt-5 flex gap-2.5 overflow-x-auto pb-2 lg:hidden"
-            >
-              {projects.map((project, index) => {
-                const isActive = index === selectedIndex;
-                return (
-                  <button
-                    key={project.slug}
-                    type="button"
-                    role="tab"
-                    id={`mobile-tab-${project.slug}`}
-                    aria-selected={isActive}
-                    aria-controls={`project-panel-${project.slug}`}
-                    onClick={() => setSelectedIndex(index)}
-                    className={`flex shrink-0 items-center gap-2 border px-4 py-2.5 text-left text-xs font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] ${
-                      isActive
-                        ? "border-[#E50920] bg-[#E50920]/15 text-[#F5F2F2]"
-                        : "border-white/12 bg-[#100B0D] text-[#A6A0A5] hover:border-white/30 hover:text-[#F5F2F2]"
-                    }`}
-                  >
-                    <span className="font-mono text-[10px] text-[#E50920]">
-                      {project.number}
-                    </span>
-                    <span className="whitespace-nowrap">{project.name}</span>
-                  </button>
-                );
-              })}
-            </div>
+              {/* Desktop Vertically Centered Curved Wheel (lg+) */}
+              <div
+                ref={wheelContainerRef}
+                role="tablist"
+                aria-label="Projects wheel selector"
+                aria-orientation="vertical"
+                tabIndex={0}
+                onKeyDown={handleKeyDown}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                onPointerLeave={handlePointerUp}
+                className="relative mt-4 hidden h-[470px] cursor-grab select-none overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920] active:cursor-grabbing lg:block xl:h-[510px]"
+                style={{
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)",
+                  maskImage:
+                    "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)",
+                }}
+              >
+                {projects.map((project, index) => {
+                  const offset = getCircularOffset(index, selectedIndex, total);
+                  const absOffset = Math.abs(offset);
+                  const isActive = offset === 0;
 
-            {/* Desktop Vertical Interactive Project List (lg+) */}
-            <div
-              role="tablist"
-              aria-label="Select a project"
-              aria-orientation="vertical"
-              onKeyDown={handleKeyDown}
-              className="mt-8 hidden flex-col divide-y divide-white/[0.06] border-y border-white/[0.06] lg:flex"
-            >
-              {projects.map((project, index) => {
-                const isActive = index === selectedIndex;
-                return (
-                  <button
-                    key={project.slug}
-                    type="button"
-                    role="tab"
-                    id={`tab-${project.slug}`}
-                    aria-selected={isActive}
-                    aria-controls={`project-panel-${project.slug}`}
-                    onClick={() => setSelectedIndex(index)}
-                    className={`group flex w-full items-center justify-between gap-4 py-5 text-left transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920] ${
-                      isActive ? "pl-1" : "hover:translate-x-1.5"
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  // Smooth vertical arc geometry keeping active project dead-center
+                  const stepY = 78;
+                  const yPos = offset * stepY;
+                  const rotateDeg = offset * 4.6;
+                  const shiftX = isActive
+                    ? 14
+                    : Math.max(-18, Math.round(10 - absOffset * absOffset * 5));
+                  const scale = isActive
+                    ? 1
+                    : Math.max(0.84, Number((1 - absOffset * 0.05).toFixed(3)));
+                  const opacity = isActive
+                    ? 1
+                    : absOffset === 1
+                    ? 0.56
+                    : absOffset === 2
+                    ? 0.34
+                    : 0.16;
+
+                  return (
+                    <button
+                      key={project.slug}
+                      type="button"
+                      role="tab"
+                      id={`tab-${project.slug}`}
+                      aria-selected={isActive}
+                      aria-controls={`project-panel-${project.slug}`}
+                      onClick={() => handleItemClick(index)}
+                      style={{
+                        transformOrigin: "left center",
+                        transform: `translate3d(${shiftX}px, calc(-50% + ${yPos}px), 0) rotate(${rotateDeg}deg) scale(${scale})`,
+                        opacity,
+                      }}
+                      className={`group absolute top-1/2 left-0 flex w-full items-center gap-3 pr-2 text-left transition-[transform,opacity,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:!opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920] ${
+                        isActive ? "z-20" : "z-10"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span
-                          className={`text-2xl leading-tight font-semibold tracking-tight transition-colors duration-300 xl:text-[29px] ${
+                          className={`leading-[1.1] tracking-tight transition-colors duration-300 ${
                             isActive
-                              ? "text-[#F5F2F2]"
-                              : "text-white/38 group-hover:text-white/78"
+                              ? "text-[28px] font-bold text-[#F5F2F2] xl:text-[34px]"
+                              : "text-[23px] font-medium text-[#A6A0A5] group-hover:text-[#F5F2F2] xl:text-[27px]"
                           }`}
                         >
                           {project.name}
                         </span>
 
                         <span
-                          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] tracking-[0.12em] transition-colors duration-300 ${
+                          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] tracking-[0.08em] transition-colors duration-300 ${
                             isActive
-                              ? "border-white/25 bg-white/[0.06] text-[#F5F2F2]/90"
-                              : "border-white/10 text-white/35 group-hover:border-white/20 group-hover:text-white/60"
+                              ? "border-white/30 bg-white/[0.06] text-[#F5F2F2]"
+                              : "border-white/14 text-[#A6A0A5]"
                           }`}
                         >
                           {project.primaryTag}
                         </span>
+
+                        {/* Small Red Circular Arrow Beside Active Project */}
+                        {isActive && (
+                          <span
+                            role="presentation"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCaseStudyOpen(true);
+                            }}
+                            title={`Open ${project.name} case study`}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E50920] text-[#F5F2F2] shadow-[0_6px_20px_rgba(229,9,32,0.5)] transition-transform duration-200 hover:scale-110"
+                          >
+                            <ArrowRightIcon className="h-3.5 w-3.5" />
+                          </span>
+                        )}
                       </div>
-                    </div>
-
-                    {/* Signature Crimson Circular Arrow Indicator for Selected Project */}
-                    <span
-                      aria-hidden="true"
-                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
-                        isActive
-                          ? "scale-100 bg-[#E50920] text-[#F5F2F2] shadow-[0_6px_20px_rgba(229,9,32,0.45)]"
-                          : "scale-90 border border-white/10 bg-transparent text-white/25 opacity-0 group-hover:opacity-100"
-                      }`}
-                    >
-                      <ArrowRightIcon className="h-4 w-4" />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Subtle Counter & Keyboard Navigation Hint (Desktop) */}
-            <div className="mt-6 hidden items-center justify-between font-mono text-[11px] tracking-[0.16em] text-[#A6A0A5]/70 lg:flex">
-              <span>
-                <span className="text-[#F5F2F2]">{selected.number}</span> /{" "}
-                {totalCount}
-              </span>
-              <span>Click or use ↑ ↓ keys</span>
-            </div>
-          </div>
-
-          {/* ========================================================
-              RIGHT COLUMN — Large Complete Project Screenshot & Details
-             ======================================================== */}
-          <div
-            key={selected.slug}
-            id={`project-panel-${selected.slug}`}
-            role="tabpanel"
-            aria-labelledby={`tab-${selected.slug}`}
-            className="animate-project-swap lg:col-span-7"
-          >
-            {/* Large Dark Presentation Frame Preserving Complete 16:10 Interface */}
-            <div className="relative overflow-hidden border border-white/[0.12] bg-[#0F0C11] shadow-[0_32px_90px_rgba(0,0,0,0.72)]">
-              <div className="relative aspect-[16/10] w-full bg-[#0C0A0E]">
-                <Image
-                  src={selected.imageSrc}
-                  alt={selected.imageAlt}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 820px"
-                  className="object-contain"
-                  priority={selectedIndex === 0}
-                />
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              {/* Honest Preview Origin Tag (Live Capture vs Source Preview) */}
-              <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] bg-[#0B090D] px-4 py-2.5 sm:px-5">
-                <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.18em] text-[#A6A0A5] uppercase">
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      selected.isLiveCapture ? "bg-[#E50920]" : "bg-white/40"
-                    }`}
+            {/* ========================================================
+                RIGHT SIDE — Large Rounded Project Screenshot & Minimal Bar
+               ======================================================== */}
+            <div
+              id={`project-panel-${selected.slug}`}
+              role="tabpanel"
+              aria-labelledby={`tab-${selected.slug}`}
+              className="lg:col-span-7"
+            >
+              {/* Large Clean Rounded Screenshot Presentation */}
+              <div
+                ref={previewFrameRef}
+                onClick={() => setCaseStudyOpen(true)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setCaseStudyOpen(true);
+                  }
+                }}
+                aria-label={`Open full case study for ${selected.name}`}
+                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#100D12] shadow-[0_30px_90px_rgba(0,0,0,0.72)] transition-colors duration-300 hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
+              >
+                <div className="relative aspect-[16/10] w-full bg-[#0C0A0E]">
+                  <Image
+                    src={selected.imageSrc}
+                    alt={selected.imageAlt}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 840px"
+                    className="object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                    priority={selectedIndex === 0}
                   />
-                  <span>{selected.previewNote}</span>
-                </span>
-                <span className="font-mono text-[10px] tracking-[0.2em] text-white/45">
-                  {selected.number} / {totalCount}
-                </span>
-              </div>
-            </div>
-
-            {/* Structured Concise Project Details Below Screenshot */}
-            <div className="mt-7 border-t border-white/[0.08] pt-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <div className="flex items-baseline gap-3.5">
-                  <span className="font-mono text-sm font-semibold tracking-[0.18em] text-[#E50920]">
-                    {selected.number}
-                  </span>
-                  <h3 className="text-2xl font-semibold tracking-tight text-[#F5F2F2] sm:text-[28px]">
-                    {selected.name}
-                  </h3>
                 </div>
-                <span className="font-mono text-[11px] tracking-[0.2em] text-[#A6A0A5] uppercase">
-                  {selected.category}
+              </div>
+
+              {/* Minimal Editorial Bar Matching Reference Screenshot */}
+              <div className="mt-4 flex items-center justify-between font-mono text-xs text-[#A6A0A5]">
+                <span>
+                  <span className="text-[#F5F2F2]">{selected.number}</span> /{" "}
+                  {totalLabel}
+                </span>
+                <span className="hidden text-[#A6A0A5]/70 lg:inline">
+                  Scroll or drag to explore
                 </span>
               </div>
 
-              {/* Overview */}
-              <p className="mt-3.5 max-w-[700px] text-[15px] leading-relaxed text-[#A6A0A5]">
-                {selected.overview}
-              </p>
-
-              {/* Key Features */}
-              <div className="mt-5">
-                <p className="font-mono text-[10px] tracking-[0.22em] text-[#E50920] uppercase">
-                  Key Features
+              {/* Clean Compact Project Actions Below Preview */}
+              <div className="mt-5 flex flex-col justify-between gap-4 border-t border-white/[0.08] pt-5 sm:flex-row sm:items-center">
+                <p className="max-w-[440px] text-sm leading-relaxed text-[#A6A0A5]">
+                  {selected.overview}
                 </p>
-                <ul className="mt-2.5 space-y-1.5">
-                  {selected.keyFeatures.map((feature) => (
-                    <li
-                      key={feature}
-                      className="flex items-start gap-2.5 text-sm leading-relaxed text-[#F5F2F2]/85"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mt-2 h-1 w-1 shrink-0 bg-[#E50920]"
-                      />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
 
-              {/* Technology Stack & Action Links */}
-              <div className="mt-6 flex flex-col justify-between gap-5 border-t border-white/[0.08] pt-5 sm:flex-row sm:items-center">
-                <div className="flex flex-wrap gap-2">
-                  {selected.technologies.map((tech) => (
-                    <span
-                      key={tech}
-                      className="border border-white/12 bg-[#120E14] px-2.5 py-1 font-mono text-[11px] text-[#F5F2F2]/85"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
-                  {selected.githubUrl && (
-                    <a
-                      href={selected.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2 border border-white/18 bg-white/[0.03] px-4 py-2.5 font-mono text-[11px] font-medium tracking-[0.16em] text-[#F5F2F2] uppercase transition-colors duration-200 hover:border-white/45 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
-                    >
-                      <GitHubIcon className="h-3.5 w-3.5" />
-                      <span>GitHub</span>
-                      <ArrowUpRightIcon className="h-3 w-3 text-[#A6A0A5] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F2F2]" />
-                    </a>
-                  )}
+                <div className="flex shrink-0 flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setCaseStudyOpen(true)}
+                    className="group inline-flex items-center gap-2 rounded-full bg-[#E50920] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[#F5F2F2] uppercase transition-colors duration-200 hover:bg-[#ff1b32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
+                  >
+                    <span>Case Study</span>
+                    <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </button>
 
                   {selected.liveUrl && (
                     <a
                       href={selected.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-2 bg-[#E50920] px-5 py-2.5 font-mono text-[11px] font-medium tracking-[0.16em] text-[#F5F2F2] uppercase transition-all duration-200 hover:bg-[#ff1b32] hover:shadow-[0_8px_24px_rgba(229,9,32,0.4)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
+                      className="group inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[#F5F2F2] uppercase transition-colors hover:border-white/40 hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
                     >
-                      <span>Live Demo</span>
-                      <ArrowUpRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      <span>Live</span>
+                      <ArrowUpRightIcon className="h-3.5 w-3.5 text-[#A6A0A5] group-hover:text-[#F5F2F2]" />
+                    </a>
+                  )}
+
+                  {selected.githubUrl && (
+                    <a
+                      href={selected.githubUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`View ${selected.name} on GitHub`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-[#A6A0A5] transition-colors hover:border-white/40 hover:text-[#F5F2F2] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
+                    >
+                      <GitHubIcon className="h-4 w-4" />
                     </a>
                   )}
                 </div>
@@ -295,7 +405,16 @@ export function ProjectsSection() {
             </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* Dedicated Full-Screen Case Study Presentation */}
+      <ProjectCaseStudyModal
+        projects={projects}
+        activeIndex={selectedIndex}
+        isOpen={caseStudyOpen}
+        onClose={() => setCaseStudyOpen(false)}
+        onSelectIndex={setSelectedIndex}
+      />
+    </>
   );
 }

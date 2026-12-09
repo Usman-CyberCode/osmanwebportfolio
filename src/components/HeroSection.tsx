@@ -1,9 +1,6 @@
-import type { CSSProperties } from "react";
 import Image from "next/image";
 import { PORTFOLIO_DATA } from "@/data/portfolio";
 import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
   GitHubIcon,
   GlobeIcon,
   LinkedInIcon,
@@ -11,33 +8,6 @@ import {
   MapPinIcon,
   PlusIcon,
 } from "./Icons";
-
-interface ParticleConfig {
-  id: number;
-  left: string;
-  top: string;
-  size: string;
-  duration: string;
-  delay: string;
-  driftX: string;
-  opacity: number;
-  isRed?: boolean;
-}
-
-const PARTICLES: ParticleConfig[] = [
-  { id: 1, left: "14%", top: "24%", size: "3px", duration: "11s", delay: "0s", driftX: "14px", opacity: 0.4, isRed: true },
-  { id: 2, left: "26%", top: "68%", size: "2px", duration: "13s", delay: "2.2s", driftX: "-10px", opacity: 0.3 },
-  { id: 3, left: "34%", top: "38%", size: "3px", duration: "10s", delay: "4.1s", driftX: "18px", opacity: 0.45, isRed: true },
-  { id: 4, left: "44%", top: "22%", size: "2px", duration: "14s", delay: "1.3s", driftX: "-14px", opacity: 0.35 },
-  { id: 5, left: "56%", top: "30%", size: "3.5px", duration: "12s", delay: "3.4s", driftX: "16px", opacity: 0.45, isRed: true },
-  { id: 6, left: "64%", top: "62%", size: "2px", duration: "9.5s", delay: "0.7s", driftX: "-12px", opacity: 0.35 },
-  { id: 7, left: "73%", top: "28%", size: "3px", duration: "12.5s", delay: "5.2s", driftX: "10px", opacity: 0.4, isRed: true },
-  { id: 8, left: "82%", top: "54%", size: "2.5px", duration: "11.5s", delay: "2.8s", driftX: "-16px", opacity: 0.32 },
-  { id: 9, left: "48%", top: "74%", size: "2.5px", duration: "13.5s", delay: "6s", driftX: "12px", opacity: 0.38, isRed: true },
-  { id: 10, left: "20%", top: "82%", size: "2px", duration: "10.5s", delay: "3.8s", driftX: "8px", opacity: 0.28 },
-  { id: 11, left: "68%", top: "78%", size: "3px", duration: "14.5s", delay: "1.9s", driftX: "-10px", opacity: 0.38, isRed: true },
-  { id: 12, left: "88%", top: "34%", size: "2px", duration: "12s", delay: "4.6s", driftX: "-8px", opacity: 0.28 },
-];
 
 export function HeroSection() {
   return (
@@ -76,34 +46,9 @@ export function HeroSection() {
           className="absolute inset-x-0 top-0 h-[55%]"
           style={{
             background:
-              "radial-gradient(ellipse 75% 55% at 50% 10%, rgba(165, 15, 22, 0.16) 0%, transparent 70%)",
+              "radial-gradient(ellipse 75% 55% at 50% 10%, rgba(165, 15, 22, 0.14) 0%, transparent 70%)",
           }}
         />
-
-        {/* Floating Subtle Cinematic Particles */}
-        {PARTICLES.map((p) => {
-          const style: CSSProperties = {
-            left: p.left,
-            top: p.top,
-            width: p.size,
-            height: p.size,
-            ["--particle-duration" as string]: p.duration,
-            ["--particle-delay" as string]: p.delay,
-            ["--particle-drift-x" as string]: p.driftX,
-            ["--particle-opacity" as string]: p.opacity,
-          };
-
-          return (
-            <span
-              key={p.id}
-              style={style}
-              className={`animate-particle absolute rounded-full ${p.isRed
-                ? "bg-[#ef233c] shadow-[0_0_8px_rgba(239,35,60,0.75)]"
-                : "bg-white/80 shadow-[0_0_6px_rgba(255,255,255,0.45)]"
-                }`}
-            />
-          );
-        })}
 
         {/* Cinematic Dark Vignette */}
         <div className="cinematic-vignette absolute inset-0" />
@@ -278,29 +223,12 @@ export function HeroSection() {
 
               <div className="flex items-center gap-1.5 text-right text-[11px] text-white/55">
                 <MapPinIcon className="h-3.5 w-3.5 shrink-0 text-[#ef233c]/85" />
-                <span>Safdarabad, PK</span>
+                <span>PAKISTAN</span>
               </div>
             </div>
           </div>
         </aside>
       </div>
-
-      {/* Subtle Bottom Scroll Exploration Cue (Desktop) */}
-      <a
-        href="#about"
-        aria-label="Scroll to About section"
-        className="animate-hero-fade delay-600 group absolute bottom-5 left-1/2 z-30 hidden -translate-x-1/2 flex-col items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920] lg:flex"
-      >
-        <span className="font-mono text-[9px] tracking-[0.28em] text-[#A6A0A5] uppercase transition-colors group-hover:text-[#F5F2F2]">
-          Scroll to Explore
-        </span>
-        <span
-          aria-hidden="true"
-          className="relative h-7 w-px overflow-hidden bg-white/15"
-        >
-          <span className="animate-scroll-line absolute inset-x-0 top-0 h-full bg-[#E50920]" />
-        </span>
-      </a>
     </section>
   );
 }
