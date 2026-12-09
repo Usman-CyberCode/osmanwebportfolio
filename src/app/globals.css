@@ -146,6 +146,21 @@
   }
 }
 
+@keyframes projectSwap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-project-swap {
+  animation: projectSwap 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Animation Utility Classes */
 .animate-hero-fade {
   opacity: 0;
@@ -304,6 +319,7 @@
   .animate-particle,
   .animate-status-ring,
   .animate-scroll-line,
+  .animate-project-swap,
   .marquee-track-left,
   .marquee-track-right {
     animation: none !important;
