@@ -1,5 +1,6 @@
 import { AboutSection } from "@/components/AboutSection";
 import { ContactSection } from "@/components/ContactSection";
+import { GsapScrollOrchestrator } from "@/components/GsapScrollOrchestrator";
 import { HeroSection } from "@/components/HeroSection";
 import { JourneySection } from "@/components/JourneySection";
 import { Navbar } from "@/components/Navbar";
@@ -10,6 +11,7 @@ import { SkillsSection } from "@/components/SkillsSection";
 export default function Home() {
   return (
     <div className="relative min-h-screen bg-[#080609]">
+      <GsapScrollOrchestrator />
       <ScrollProgressHud />
       <Navbar />
       <main>

@@ -1,6 +1,5 @@
 import { PORTFOLIO_DATA } from "@/data/portfolio";
 import { ArrowRightIcon, MapPinIcon } from "./Icons";
-import { HairlineRule, Reveal } from "./Reveal";
 
 export function AboutSection() {
   const { about } = PORTFOLIO_DATA;
@@ -9,149 +8,122 @@ export function AboutSection() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="relative overflow-hidden bg-[#080609] py-24 sm:py-32 lg:py-40"
+      className="relative overflow-hidden bg-[#F3EFEA] py-20 text-[#0B090C] sm:py-28 lg:py-32"
     >
-      {/* Subtle architectural ambient backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10 xl:px-12">
+        {/* Minimal Editorial Top Rule */}
         <div
-          className="absolute top-[15%] right-[-10%] h-[520px] w-[520px] rounded-full blur-[140px]"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(163, 13, 25, 0.14) 0%, rgba(8, 6, 9, 0) 70%)",
-          }}
-        />
-      </div>
+          data-gsap="reveal"
+          className="flex items-center justify-between border-b border-[#0B090C]/15 pb-4 font-mono text-[11px] tracking-[0.24em] text-[#0B090C]/60 uppercase"
+        >
+          <span>02 — About</span>
+          <span>{PORTFOLIO_DATA.fullName}</span>
+        </div>
 
-      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10 xl:px-12">
-        {/* Chapter Header Bar */}
-        <Reveal direction="up">
-          <div className="flex items-center justify-between gap-4 pb-5">
-            <span className="font-mono text-[11px] font-medium tracking-[0.26em] text-[#A6A0A5] uppercase">
-              {about.eyebrow}
+        {/* Full-Width Asymmetric Monumental Headline */}
+        <div className="mt-10 lg:mt-14">
+          <h2
+            id="about-heading"
+            className="font-display text-[3.5rem] leading-[0.88] font-normal tracking-[0.01em] text-[#0B090C] uppercase sm:text-[5.5rem] lg:text-[7.25rem] xl:text-[8.5rem]"
+          >
+            <span className="block overflow-hidden">
+              <span data-gsap="mask-line" className="block">
+                MORE THAN
+              </span>
             </span>
-            <span className="font-mono text-[11px] tracking-[0.24em] text-[#A6A0A5]">
-              <span className="text-[#F5F2F2]">002</span> / 006
-            </span>
-          </div>
-          <HairlineRule />
-        </Reveal>
-
-        {/* Main Editorial Split — Inspired by luxury obsidian + ivory contrast staging */}
-        <div className="mt-14 grid grid-cols-1 items-start gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-12 xl:gap-16">
-          {/* Left Narrative Column */}
-          <div className="lg:col-span-6">
-            <Reveal direction="up" delay={80}>
-              <h2
-                id="about-heading"
-                className="font-display text-[3.25rem] leading-[0.9] font-normal tracking-[0.01em] text-[#F5F2F2] uppercase sm:text-[4.5rem] xl:text-[5.5rem]"
+            <span className="mt-1 flex flex-wrap items-baseline gap-x-4 overflow-hidden sm:gap-x-6 lg:justify-end">
+              <span
+                data-gsap="mask-line"
+                className="font-editorial text-[3.75rem] leading-[0.86] font-normal tracking-normal text-[#E50920] lowercase italic sm:text-[5.8rem] lg:text-[7.75rem] xl:text-[9rem]"
               >
-                <span className="block">{about.headlineLead}</span>
-                <span className="font-editorial mt-1 block text-[3.5rem] leading-[0.88] font-normal tracking-normal text-[#E50920] lowercase italic sm:text-[4.85rem] xl:text-[5.9rem]">
-                  {about.headlineAccent}
-                </span>
-              </h2>
-            </Reveal>
+                just
+              </span>
+              <span data-gsap="mask-line" className="block">
+                CODE.
+              </span>
+            </span>
+          </h2>
+        </div>
 
-            <Reveal direction="up" delay={180}>
-              <p className="mt-8 max-w-[540px] text-lg leading-relaxed font-normal text-[#F5F2F2]/92 sm:text-xl sm:leading-[1.6]">
+        {/* Asymmetric Editorial Lower Composition (Zero Dead Space) */}
+        <div className="mt-12 grid grid-cols-1 items-stretch gap-10 lg:mt-16 lg:grid-cols-12 lg:gap-12">
+          {/* Left Concise Personal Statement + Metadata */}
+          <div
+            data-gsap="reveal"
+            className="flex flex-col justify-between lg:col-span-5"
+          >
+            <div>
+              <p className="text-xl leading-[1.45] font-medium tracking-tight text-[#0B090C] sm:text-2xl lg:text-[27px] lg:leading-[1.38]">
                 {about.intro}
               </p>
-            </Reveal>
 
-            <Reveal direction="up" delay={260}>
-              <p className="mt-6 max-w-[520px] text-[15px] leading-[1.8] text-[#A6A0A5]">
-                {about.philosophy}
-              </p>
-            </Reveal>
-
-            {/* Editorial Metadata Strip */}
-            <Reveal direction="up" delay={340}>
-              <div className="mt-10 grid grid-cols-1 gap-5 border-t border-white/[0.09] pt-8 sm:grid-cols-2">
-                <div>
-                  <p className="font-mono text-[10px] tracking-[0.22em] text-[#E50920] uppercase">
-                    Academic Focus
-                  </p>
-                  <p className="mt-1.5 text-sm font-medium text-[#F5F2F2]">
-                    BS Computer Science
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#A6A0A5]">
-                    Expected Graduation · 2028
-                  </p>
-                </div>
-
-                <div>
-                  <p className="font-mono text-[10px] tracking-[0.22em] text-[#E50920] uppercase">
-                    Base &amp; Availability
-                  </p>
-                  <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-[#F5F2F2]">
-                    <MapPinIcon className="h-3.5 w-3.5 text-[#E50920]" />
-                    <span>{PORTFOLIO_DATA.location}</span>
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#A6A0A5]">
-                    {PORTFOLIO_DATA.availability}
-                  </p>
-                </div>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-[#0B090C]/15 py-4 font-mono text-[11px] tracking-[0.16em] text-[#0B090C]/75 uppercase">
+                <span>BS CS · Class of 2028</span>
+                <span aria-hidden="true" className="text-[#E50920]">
+                  /
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPinIcon className="h-3.5 w-3.5 text-[#E50920]" />
+                  <span>Safdarabad, PK</span>
+                </span>
               </div>
-            </Reveal>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-5">
+              <a
+                href="#projects"
+                className="group inline-flex items-center gap-3 bg-[#0B090C] px-7 py-4 font-mono text-[11px] font-medium tracking-[0.2em] text-[#F3EFEA] uppercase transition-colors duration-300 hover:bg-[#E50920] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
+              >
+                <span>View Case Studies</span>
+                <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+              </a>
+
+              <span className="font-mono text-[11px] tracking-[0.18em] text-[#0B090C]/60 uppercase">
+                Freelance Ready
+              </span>
+            </div>
           </div>
 
-          {/* Right High-Contrast Luxury Editorial Plate (Aurelle Frame 00:03 Inspired) */}
-          <div className="lg:col-span-6">
-            <Reveal direction="scale" delay={160}>
-              <div className="relative border border-white/15 bg-[#F5F2F2] p-7 text-[#080609] shadow-[0_32px_90px_rgba(0,0,0,0.65)] sm:p-10 xl:p-12">
-                {/* Crimson corner architectural accent */}
+          {/* Right Contrasting Obsidian Philosophy Plate */}
+          <div
+            data-gsap="reveal"
+            data-delay="0.1"
+            className="relative bg-[#0B090C] p-7 text-[#F5F2F2] shadow-[0_28px_70px_rgba(11,9,12,0.18)] sm:p-10 lg:col-span-7"
+          >
+            <div
+              aria-hidden="true"
+              className="absolute top-0 right-0 h-1 w-28 bg-[#E50920]"
+            />
+
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <span className="font-mono text-[10px] font-semibold tracking-[0.24em] text-[#E50920] uppercase">
+                Development Philosophy
+              </span>
+              <span className="font-mono text-[10px] tracking-[0.2em] text-[#A6A0A5]">
+                01 — 03
+              </span>
+            </div>
+
+            <div className="mt-2 divide-y divide-white/10">
+              {about.philosophy.map((item) => (
                 <div
-                  aria-hidden="true"
-                  className="absolute top-0 left-0 h-1 w-24 bg-[#E50920]"
-                />
-
-                <div className="flex items-center justify-between gap-4 border-b border-[#080609]/12 pb-5">
-                  <span className="font-mono text-[10px] font-semibold tracking-[0.24em] text-[#A30D19] uppercase">
-                    Development Philosophy
-                  </span>
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-[#080609]/45">
-                    01 — 03
-                  </span>
+                  key={item.index}
+                  className="grid grid-cols-1 gap-2 py-5 first:pt-5 last:pb-1 sm:grid-cols-12 sm:items-baseline sm:gap-4"
+                >
+                  <div className="flex items-baseline gap-3 sm:col-span-5">
+                    <span className="font-mono text-xs font-semibold text-[#E50920]">
+                      {item.index}
+                    </span>
+                    <h3 className="text-base font-semibold tracking-tight text-[#F5F2F2]">
+                      {item.title}
+                    </h3>
+                  </div>
+                  <p className="text-sm leading-relaxed text-[#A6A0A5] sm:col-span-7">
+                    {item.note}
+                  </p>
                 </div>
-
-                <div className="mt-2 divide-y divide-[#080609]/12">
-                  {about.pillars.map((pillar) => (
-                    <div key={pillar.index} className="py-6 first:pt-5 last:pb-2">
-                      <div className="flex items-baseline gap-4">
-                        <span className="font-mono text-xs font-semibold tracking-[0.18em] text-[#E50920]">
-                          {pillar.index}
-                        </span>
-                        <div>
-                          <h3 className="text-base font-semibold tracking-tight text-[#080609] sm:text-[17px]">
-                            {pillar.title}
-                          </h3>
-                          <p className="mt-2 text-sm leading-relaxed text-[#080609]/72">
-                            {pillar.detail}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#080609]/12 pt-6">
-                  <a
-                    href="#projects"
-                    className="group inline-flex items-center gap-3 bg-[#080609] px-6 py-3.5 font-mono text-[11px] font-medium tracking-[0.2em] text-[#F5F2F2] uppercase transition-colors duration-300 hover:bg-[#E50920] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
-                  >
-                    <span>Explore Selected Work</span>
-                    <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
-                  </a>
-
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-[#080609]/50 uppercase">
-                    Clean · Maintainable
-                  </span>
-                </div>
-              </div>
-            </Reveal>
+              ))}
+            </div>
           </div>
         </div>
       </div>

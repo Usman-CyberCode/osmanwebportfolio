@@ -114,6 +114,7 @@ export function HeroSection() {
          ======================================================== */}
       <div
         aria-hidden="true"
+        data-gsap="hero-parallax"
         className="animate-hero-backdrop pointer-events-none absolute inset-x-0 top-[76px] z-10 flex select-none justify-center overflow-hidden pb-16 sm:top-[74px] lg:top-[66px]"
       >
         <div className="w-full max-w-[1680px] px-2 text-center sm:px-3">
@@ -196,34 +197,11 @@ export function HeroSection() {
               {PORTFOLIO_DATA.lastName}
             </span>
           </h1>
-
-          {/* Professional Title */}
-          <p className="animate-hero-fade delay-300 mt-5 text-[11px] font-semibold tracking-[0.22em] text-[#ef233c] uppercase sm:text-xs">
-            {PORTFOLIO_DATA.title}
-          </p>
-
           {/* Short Introduction */}
           <p className="animate-hero-fade delay-300 mt-4 max-w-[335px] text-sm leading-relaxed text-[#bebbc4] xl:max-w-[360px] xl:text-[15px]">
             {PORTFOLIO_DATA.intro}
           </p>
 
-          {/* Primary & Secondary Action Buttons */}
-          <div className="animate-hero-fade delay-400 mt-7 flex flex-wrap items-center gap-3">
-            <a
-              href="#projects"
-              className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#df1f28] to-[#b11119] px-5 py-2.5 text-[13px] font-semibold tracking-wide text-white shadow-[0_10px_28px_rgba(220,30,38,0.35)] transition-all duration-300 hover:-translate-y-0.5 hover:from-[#ef233c] hover:to-[#c8141e] hover:shadow-[0_12px_34px_rgba(220,30,38,0.55)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dc1e26] xl:gap-2.5 xl:px-6 xl:py-3 xl:text-sm"
-            >
-              <span>View My Projects</span>
-              <ArrowRightIcon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </a>
-
-            <a
-              href="#contact"
-              className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-2.5 text-[13px] font-semibold tracking-wide text-white/90 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#dc1e26]/80 hover:bg-[#dc1e26]/12 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dc1e26] xl:px-6 xl:py-3 xl:text-sm"
-            >
-              <span>Contact Me</span>
-            </a>
-          </div>
 
           {/* Freelance Availability Indicator */}
           <div className="animate-hero-fade delay-500 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium tracking-[0.18em] text-white/80 uppercase">
@@ -266,69 +244,6 @@ export function HeroSection() {
             </p>
           </div>
 
-
-          {/* Band 1: Core Technologies (Verifiable Real Stack) */}
-          <div className="animate-hero-fade delay-400 mt-7 border-t border-white/[0.1] pt-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-mono text-[11px] font-semibold tracking-[0.2em] text-[#ef233c] uppercase">
-                Core Stack
-              </h2>
-              <span className="text-[11px] text-white/45">Full Stack &amp; C++</span>
-            </div>
-            <div className="mt-3.5 flex flex-wrap gap-2">
-              {PORTFOLIO_DATA.coreTechnologies.slice(0, 8).map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-md border border-white/[0.1] bg-white/[0.035] px-2.5 py-1.5 text-[11px] leading-none font-medium text-white/82 transition-colors hover:border-[#dc1e26]/55 hover:bg-white/[0.06] hover:text-white"
-                >
-                  {tech}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Band 2: Real Project Highlights */}
-          <div className="animate-hero-fade delay-500 mt-6 border-t border-white/[0.1] pt-5">
-            <h2 className="font-mono text-[11px] font-semibold tracking-[0.2em] text-[#ef233c] uppercase">
-              Featured Work
-            </h2>
-            <ul className="mt-3.5 space-y-3">
-              {PORTFOLIO_DATA.featuredProjects.map((project) => (
-                <li key={project.name} className="text-[13px]">
-                  {project.href ? (
-                    <a
-                      href={project.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group block rounded-lg py-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dc1e26]"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-medium text-white/95 transition-colors group-hover:text-[#ef233c]">
-                          {project.name}
-                        </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#dc1e26]/35 bg-[#dc1e26]/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-[#ff5c67] transition-colors group-hover:border-[#ef233c] group-hover:bg-[#dc1e26]/20 group-hover:text-white">
-                          <span>Live</span>
-                          <ArrowUpRightIcon className="h-2.5 w-2.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-[11.5px] leading-snug text-white/50">
-                        {project.summary}
-                      </p>
-                    </a>
-                  ) : (
-                    <div className="py-0.5">
-                      <p className="font-medium text-white/90">
-                        {project.name}
-                      </p>
-                      <p className="mt-0.5 text-[11.5px] leading-snug text-white/50">
-                        {project.summary}
-                      </p>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
 
           {/* Band 3: Real Social Links & Location */}
           <div className="animate-hero-fade delay-600 mt-6 border-t border-white/[0.1] pt-5">
