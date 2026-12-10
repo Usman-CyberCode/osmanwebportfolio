@@ -70,6 +70,7 @@ export function ProjectsSection() {
   const [touchOverlayOpen, setTouchOverlayOpen] = useState(false);
 
   // GPU-composited refs (zero React re-renders per animation frame)
+  const sectionRef = useRef<HTMLElement>(null);
   const wheelContainerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const arrowRefs = useRef<(HTMLElement | null)[]>([]);
@@ -80,6 +81,7 @@ export function ProjectsSection() {
   const currentPosRef = useRef(0);
   const velocityRef = useRef(0);
   const activeVisualRef = useRef(0);
+  const lockedTargetIndexRef = useRef<number | null>(null);
   const renderedIndexRef = useRef(0);
   const isDraggingRef = useRef(false);
   const isWheelingRef = useRef(false);
@@ -107,46 +109,6 @@ export function ProjectsSection() {
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
-
-  const syncVisualActive = useCallback(
-    (position: number) => {
-      const visualIdx = mod(Math.round(position), total);
-      if (visualIdx !== activeVisualRef.current) {
-        activeVisualRef.current = visualIdx;
-        setActiveIndex(visualIdx);
-      }
-    },
-    [total]
-  );
-
-  const goToIndex = useCallback(
-    (nextIndex: number) => {
-      const normalizedNext = mod(nextIndex, total);
-      const currentTarget = targetPosRef.current;
-      const currentIdx = mod(Math.round(currentTarget), total);
-      let delta = normalizedNext - currentIdx;
-      if (delta > total / 2) delta -= total;
-      if (delta < -total / 2) delta += total;
-      targetPosRef.current = Math.round(currentTarget) + delta;
-
-      if (reducedMotionRef.current) {
-        currentPosRef.current = targetPosRef.current;
-        syncVisualActive(currentPosRef.current);
-      }
-    },
-    [total, syncVisualActive]
-  );
-
-  const stepProject = useCallback(
-    (delta: number) => {
-      targetPosRef.current = Math.round(targetPosRef.current) + delta;
-      if (reducedMotionRef.current) {
-        currentPosRef.current = targetPosRef.current;
-        syncVisualActive(currentPosRef.current);
-      }
-    },
-    [syncVisualActive]
-  );
 
   /**
    * Paints constant-stride circular drum geometry directly on GPU.
@@ -199,6 +161,72 @@ export function ProjectsSection() {
     [total]
   );
 
+  const syncVisualActive = useCallback(
+    (position: number) => {
+      if (lockedTargetIndexRef.current !== null) return;
+      const visualIdx = mod(Math.round(position), total);
+      if (visualIdx !== activeVisualRef.current) {
+        activeVisualRef.current = visualIdx;
+        setActiveIndex(visualIdx);
+      }
+    },
+    [total]
+  );
+
+  const goToIndex = useCallback(
+    (nextIndex: number) => {
+      const normalizedNext = Math.max(0, Math.min(total - 1, nextIndex));
+      const currentTarget = targetPosRef.current;
+      const currentIdx = mod(Math.round(currentTarget), total);
+      let delta = normalizedNext - currentIdx;
+      if (delta > total / 2) delta -= total;
+      if (delta < -total / 2) delta += total;
+      targetPosRef.current = Math.round(currentTarget) + delta;
+
+      lockedTargetIndexRef.current = normalizedNext;
+      if (normalizedNext !== activeVisualRef.current) {
+        activeVisualRef.current = normalizedNext;
+        setActiveIndex(normalizedNext);
+      }
+      setTouchOverlayOpen(false);
+
+      if (
+        reducedMotionRef.current ||
+        (typeof window !== "undefined" && window.innerWidth < 1024)
+      ) {
+        currentPosRef.current = targetPosRef.current;
+        lockedTargetIndexRef.current = null;
+        applyWheelGeometry(currentPosRef.current);
+      }
+    },
+    [total, applyWheelGeometry]
+  );
+
+  const goToPrevProject = useCallback(() => {
+    const current = activeVisualRef.current;
+    if (current <= 0) return;
+    goToIndex(current - 1);
+  }, [goToIndex]);
+
+  const goToNextProject = useCallback(() => {
+    const current = activeVisualRef.current;
+    if (current >= total - 1) return;
+    goToIndex(current + 1);
+  }, [goToIndex, total]);
+
+  const stepProject = useCallback(
+    (delta: number) => {
+      lockedTargetIndexRef.current = null;
+      targetPosRef.current = Math.round(targetPosRef.current) + delta;
+      if (reducedMotionRef.current) {
+        currentPosRef.current = targetPosRef.current;
+        applyWheelGeometry(currentPosRef.current);
+        syncVisualActive(currentPosRef.current);
+      }
+    },
+    [applyWheelGeometry, syncVisualActive]
+  );
+
   // Single velocity-aware GSAP ticker with natural deceleration
   useEffect(() => {
     applyWheelGeometry(currentPosRef.current);
@@ -213,8 +241,9 @@ export function ProjectsSection() {
         if (current !== target) {
           currentPosRef.current = target;
           applyWheelGeometry(target);
-          syncVisualActive(target);
         }
+        lockedTargetIndexRef.current = null;
+        syncVisualActive(target);
         return;
       }
 
@@ -222,6 +251,7 @@ export function ProjectsSection() {
         velocityRef.current = 0;
         currentPosRef.current = target;
         applyWheelGeometry(target);
+        lockedTargetIndexRef.current = null;
         syncVisualActive(target);
         return;
       }
@@ -388,14 +418,68 @@ export function ProjectsSection() {
     [triggerSceneCrossfade]
   );
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+  // Single keyboard listener for ArrowLeft / ArrowRight when viewing or focused inside Projects
+  useEffect(() => {
+    const onWindowKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable ||
+          Boolean(target.closest("[contenteditable='true']")))
+      ) {
+        return;
+      }
+
+      const section = sectionRef.current;
+      if (!section) return;
+
+      const rect = section.getBoundingClientRect();
+      const isSectionVisible =
+        rect.bottom > 80 && rect.top < window.innerHeight - 80;
+      const isSectionFocused =
+        document.activeElement !== null &&
+        section.contains(document.activeElement);
+
+      if (!isSectionVisible && !isSectionFocused) return;
+
+      event.preventDefault();
+      if (event.key === "ArrowLeft") {
+        goToPrevProject();
+      } else {
+        goToNextProject();
+      }
+    };
+
+    window.addEventListener("keydown", onWindowKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onWindowKeyDown);
+    };
+  }, [goToPrevProject, goToNextProject]);
+
+  const handleWheelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowDown") {
       event.preventDefault();
       stepProject(1);
-    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+    } else if (event.key === "ArrowUp") {
       event.preventDefault();
       stepProject(-1);
     } else if (event.key === "Home") {
+      event.preventDefault();
+      goToIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      goToIndex(total - 1);
+    }
+  };
+
+  const handlePillsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Home") {
       event.preventDefault();
       goToIndex(0);
     } else if (event.key === "End") {
@@ -435,6 +519,7 @@ export function ProjectsSection() {
       const velocityBoost = absDelta > 180 ? 1 + Math.min(0.65, (absDelta - 180) / 480) : 1;
       const projectDelta = (normalizedDelta * velocityBoost) / WHEEL_PIXELS_PER_PROJECT;
 
+      lockedTargetIndexRef.current = null;
       isWheelingRef.current = true;
       targetPosRef.current += projectDelta;
 
@@ -466,6 +551,7 @@ export function ProjectsSection() {
   // Uniform constant-stride pointer drag on the desktop project wheel
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
+    lockedTargetIndexRef.current = null;
     isDraggingRef.current = true;
     isWheelingRef.current = false;
     if (wheelIdleTimerRef.current !== null) {
@@ -530,15 +616,22 @@ export function ProjectsSection() {
     const dy = touch.clientY - start.y;
 
     if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-      stepProject(dx < 0 ? 1 : -1);
+      if (dx < 0) {
+        goToNextProject();
+      } else {
+        goToPrevProject();
+      }
       setTouchOverlayOpen(false);
     }
   };
 
   const primaryActionHref = activeProject.liveUrl ?? activeProject.githubUrl;
+  const isFirstProject = activeIndex <= 0;
+  const isLastProject = activeIndex >= total - 1;
 
   return (
     <section
+      ref={sectionRef}
       id="projects"
       aria-labelledby="projects-heading"
       className="relative overflow-hidden border-t border-white/[0.06] bg-[#080609] pt-24 pb-16 text-[#F5F2F2] sm:pt-24 sm:pb-20 lg:pt-24 lg:pb-16"
@@ -568,12 +661,12 @@ export function ProjectsSection() {
               <span className="ml-1 text-[#A6A0A5]">({totalLabel})</span>
             </h2>
 
-            {/* Mobile & Tablet Touch-Friendly Project Selector (< lg) */}
+            {/* Mobile & Tablet Clean Wrapping Project Pills (< lg, Zero Horizontal Scrollbar) */}
             <div
               role="tablist"
               aria-label="Select a project"
-              onKeyDown={handleKeyDown}
-              className="mt-5 flex touch-pan-x gap-2.5 overflow-x-auto pb-2 lg:hidden"
+              onKeyDown={handlePillsKeyDown}
+              className="mt-5 flex flex-wrap gap-2 sm:gap-2.5 lg:hidden"
             >
               {projects.map((project, index) => {
                 const isActive = index === activeIndex;
@@ -586,18 +679,21 @@ export function ProjectsSection() {
                     role="tab"
                     id={`mobile-tab-${project.slug}`}
                     aria-selected={isActive}
-                    onClick={() => {
-                      goToIndex(index);
-                      setTouchOverlayOpen(false);
-                    }}
-                    className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 font-sans text-xs font-bold tracking-[-0.01em] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] ${
+                    aria-controls={`project-panel-${project.slug}`}
+                    aria-label={`${project.name} (${project.primaryTag})`}
+                    onClick={() => goToIndex(index)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-sans text-[11px] font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs ${
                       isActive
                         ? "border-[#E50920] bg-[#E50920]/15 text-[#FFFFFF]"
                         : "border-white/12 bg-white/[0.02] text-[#A6A0A5] hover:border-white/30 hover:text-[#F5F2F2]"
                     }`}
                   >
                     <span>{wheelTitle}</span>
-                    <span className="font-mono text-[10px] font-medium opacity-75">
+                    <span
+                      className={`font-mono text-[10px] font-medium ${
+                        isActive ? "text-[#FFFFFF]/80" : "text-[#A6A0A5]/70"
+                      }`}
+                    >
                       {project.primaryTag}
                     </span>
                   </button>
@@ -612,7 +708,7 @@ export function ProjectsSection() {
               aria-label="Projects wheel selector"
               aria-orientation="vertical"
               tabIndex={0}
-              onKeyDown={handleKeyDown}
+              onKeyDown={handleWheelKeyDown}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -840,12 +936,42 @@ export function ProjectsSection() {
               </div>
             </div>
 
-            {/* Minimal Counter & Exploration Strip Below the Card */}
+            {/* Minimal Counter, Previous/Next Controls & Exploration Strip Below the Card */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-[#A6A0A5]">
-              <span data-project-counter="true">
-                <span className="text-[#FFFFFF]">{activeProject.number}</span> /{" "}
-                {totalLabel}
-              </span>
+              <div className="flex items-center gap-3">
+                <span data-project-counter="true" className="tabular-nums">
+                  <span className="text-[#FFFFFF]">{activeProject.number}</span>{" "}
+                  / {totalLabel}
+                </span>
+
+                <div
+                  role="group"
+                  aria-label="Project navigation"
+                  className="flex items-center gap-1.5"
+                >
+                  <button
+                    type="button"
+                    data-project-prev="true"
+                    onClick={goToPrevProject}
+                    disabled={isFirstProject}
+                    aria-label="Previous project"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-[#F5F2F2] transition-[border-color,background-color,color,transform,opacity] duration-200 hover:border-[#E50920]/70 hover:bg-[#E50920]/15 hover:text-[#FFFFFF] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-white/15 disabled:hover:bg-white/[0.03] disabled:hover:text-[#F5F2F2] disabled:active:scale-100"
+                  >
+                    <ArrowRightIcon className="h-3.5 w-3.5 rotate-180" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-project-next="true"
+                    onClick={goToNextProject}
+                    disabled={isLastProject}
+                    aria-label="Next project"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] text-[#F5F2F2] transition-[border-color,background-color,color,transform,opacity] duration-200 hover:border-[#E50920]/70 hover:bg-[#E50920]/15 hover:text-[#FFFFFF] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-white/15 disabled:hover:bg-white/[0.03] disabled:hover:text-[#F5F2F2] disabled:active:scale-100"
+                  >
+                    <ArrowRightIcon className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
 
               <span className="hidden text-[#A6A0A5]/75 lg:inline">
                 Scroll or drag to explore
