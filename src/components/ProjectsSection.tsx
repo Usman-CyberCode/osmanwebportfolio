@@ -7,12 +7,12 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type TouchEvent,
 } from "react";
 import Image from "next/image";
 import gsap from "gsap";
-import { PORTFOLIO_DATA } from "@/data/portfolio";
-import { ArrowRightIcon, ArrowUpRightIcon, GitHubIcon } from "./Icons";
-import { ProjectCaseStudyModal } from "./ProjectCaseStudyModal";
+import { PORTFOLIO_DATA, type ShowcaseProject } from "@/data/portfolio";
+import { ArrowRightIcon, GitHubIcon } from "./Icons";
 
 function mod(n: number, m: number) {
   return ((n % m) + m) % m;
@@ -24,27 +24,56 @@ function getContinuousOffset(index: number, position: number, total: number) {
   return diff;
 }
 
-const STEP_Y = 78;
-const TRANSITION_DURATION = 0.5;
+/**
+ * Returns up to two concise verified technology tags from the project's real stack.
+ * The primary tag is always shown; the secondary tag fades in inline on the active row.
+ */
+function getSecondaryTechTag(project: ShowcaseProject): string | null {
+  const primaryLower = project.primaryTag.toLowerCase();
+  for (const tech of project.technologies) {
+    const lower = tech.toLowerCase();
+    if (lower === primaryLower || lower.includes(primaryLower)) continue;
+    if (tech.length <= 11) return tech;
+  }
+  return null;
+}
+
+/**
+ * Per-project focal viewport alignment for the smartphone preview screen,
+ * using the actual desktop screenshots in public/images/projects/ without distortion.
+ */
+const PHONE_VIEWPORT_POSITION: Record<string, string> = {
+  "workspace-manager-hackathon": "33% top",
+  "american-lyceum-school": "72% center",
+  "nexus-workspace": "28% top",
+  "aura-store": "5% center",
+  taskflow: "8% top",
+  "redux-counter": "24% center",
+  "student-management-api": "12% top",
+};
+
+const STEP_Y = 74;
+const TRANSITION_DURATION = 0.48;
 const TRANSITION_EASE = "power3.out";
+const WHEEL_THRESHOLD = 36;
+const WHEEL_COOLDOWN_MS = 220;
 
 export function ProjectsSection() {
   const projects = PORTFOLIO_DATA.showcaseProjects;
   const total = projects.length;
 
-  // Active target index (committed on selection)
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [renderedIndex, setRenderedIndex] = useState(0);
   const [failedSlugs, setFailedSlugs] = useState<Record<string, boolean>>({});
-  const [caseStudyOpen, setCaseStudyOpen] = useState(false);
+  const [touchOverlayOpen, setTouchOverlayOpen] = useState(false);
 
-  // Continuous damped wheel refs (zero React re-renders per animation frame)
+  // Continuous damped wheel & synchronized dual-device layer refs
   const wheelContainerRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const arrowRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const activeExtrasRefs = useRef<(HTMLDivElement | null)[]>([]);
   const glowRef = useRef<HTMLDivElement>(null);
-  const previewLayerRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const metaRef = useRef<HTMLDivElement>(null);
+  const laptopLayerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const phoneLayerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const targetPosRef = useRef(0);
   const currentPosRef = useRef(0);
@@ -54,6 +83,9 @@ export function ProjectsSection() {
   const didDragRef = useRef(false);
   const wheelSnapTimerRef = useRef<number | null>(null);
   const wheelCooldownRef = useRef(0);
+  const wheelDeltaAccRef = useRef(0);
+  const wheelLastEventRef = useRef(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const loadedIndicesRef = useRef<Set<number>>(new Set([0]));
   const pendingIndexRef = useRef<number | null>(null);
   const selectedIndexRef = useRef(0);
@@ -64,7 +96,7 @@ export function ProjectsSection() {
   const selected = projects[selectedIndex] ?? projects[0];
   const totalLabel = String(total).padStart(2, "0");
 
-  // Detect reduced motion once and listen for changes
+  // Respect prefers-reduced-motion
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     reducedMotionRef.current = mq.matches;
@@ -75,7 +107,6 @@ export function ProjectsSection() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // Commit a target position along shortest circular path to a specific project index
   const goToIndex = useCallback(
     (nextIndex: number) => {
       const normalizedNext = mod(nextIndex, total);
@@ -102,7 +133,7 @@ export function ProjectsSection() {
     [total]
   );
 
-  // Paint wheel item transforms directly from continuous float position (GPU-composited only)
+  // Paint curved wheel transforms directly on GPU without React re-renders
   const applyWheelGeometry = useCallback(
     (position: number) => {
       for (let i = 0; i < total; i++) {
@@ -112,7 +143,6 @@ export function ProjectsSection() {
         const offset = getContinuousOffset(i, position, total);
         const absOffset = Math.abs(offset);
 
-        // Hide far wrap-boundary items cleanly so no item ever flies across the screen
         if (absOffset > 3.25) {
           el.style.opacity = "0";
           el.style.pointerEvents = "none";
@@ -120,41 +150,37 @@ export function ProjectsSection() {
         }
 
         const yPos = offset * STEP_Y;
-        const rotateDeg = offset * 4.5;
-        const shiftX = Math.max(-20, 14 - absOffset * absOffset * 5.2);
-        const scale = Math.max(0.84, 1 - absOffset * 0.048);
-
-        // Smooth continuous opacity curve matching editorial wheel depth
+        const rotateDeg = offset * 4.2;
+        const shiftX = Math.max(-18, 10 - absOffset * absOffset * 4.4);
+        const scale = Math.max(0.88, 1 - absOffset * 0.036);
         const opacity =
           absOffset < 0.001
             ? 1
-            : Math.max(0.12, Math.pow(Math.max(0, 1 - absOffset / 3.4), 1.55));
+            : Math.max(0.18, Math.pow(Math.max(0, 1 - absOffset / 3.45), 1.45));
 
         el.style.transform = `translate3d(${shiftX.toFixed(2)}px, calc(-50% + ${yPos.toFixed(2)}px), 0) rotate(${rotateDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
         el.style.opacity = opacity.toFixed(3);
         el.style.zIndex = absOffset < 0.5 ? "20" : "10";
         el.style.pointerEvents = absOffset > 2.6 ? "none" : "auto";
 
-        // Synchronize red circular arrow smoothly with active proximity
-        const arrow = arrowRefs.current[i];
-        if (arrow) {
-          const arrowFocus = Math.max(0, 1 - absOffset * 2.2);
-          arrow.style.opacity = arrowFocus.toFixed(3);
-          arrow.style.transform = `scale(${(0.65 + arrowFocus * 0.35).toFixed(3)})`;
-          arrow.style.pointerEvents = arrowFocus > 0.6 ? "auto" : "none";
+        const extras = activeExtrasRefs.current[i];
+        if (extras) {
+          const focus = Math.max(0, 1 - absOffset * 2.3);
+          extras.style.opacity = focus.toFixed(3);
+          extras.style.transform = `scale(${(0.76 + focus * 0.24).toFixed(3)})`;
+          extras.style.pointerEvents = focus > 0.65 ? "auto" : "none";
         }
       }
 
-      // Gently shift subtle crimson ambient glow in sync with continuous wheel motion
       if (glowRef.current) {
-        const wave = Math.sin(position * 0.85) * 28;
+        const wave = Math.sin(position * 0.85) * 24;
         glowRef.current.style.transform = `translate3d(-50%, ${wave.toFixed(1)}px, 0)`;
       }
     },
     [total]
   );
 
-  // Single GSAP ticker loop with exponential damping (sleeps at 0 work when settled)
+  // Single exponentially damped GSAP ticker (sleeps at 0 work when settled)
   useEffect(() => {
     applyWheelGeometry(currentPosRef.current);
 
@@ -177,7 +203,6 @@ export function ProjectsSection() {
         return;
       }
 
-      // Frame-rate independent smooth damping (~60/120fps identical feel)
       const dt = Math.min(deltaTime, 40) / 1000;
       const damping = isDraggingRef.current ? 18 : 9.5;
       const alpha = 1 - Math.exp(-damping * dt);
@@ -192,109 +217,123 @@ export function ProjectsSection() {
     };
   }, [applyWheelGeometry]);
 
-  // Initialize preview layer opacity & zIndex once so GSAP owns crossfade exclusively
+  // Initialize mounted laptop & smartphone preview layers once so GSAP owns crossfades cleanly
   useEffect(() => {
     for (let i = 0; i < total; i++) {
-      const el = previewLayerRefs.current[i];
-      if (!el) continue;
-      gsap.set(el, {
+      const laptopEl = laptopLayerRefs.current[i];
+      const phoneEl = phoneLayerRefs.current[i];
+      const initial = {
         opacity: i === 0 ? 1 : 0,
         scale: 1,
         zIndex: i === 0 ? 20 : 1,
-      });
+      };
+      if (laptopEl) gsap.set(laptopEl, initial);
+      if (phoneEl) gsap.set(phoneEl, initial);
     }
   }, [total]);
 
-  // Coordinated dual-layer crossfade preview transition (zero blank frames ever)
-  const triggerPreviewCrossfade = useCallback((nextIdx: number) => {
-    const prevIdx = renderedIndexRef.current;
-    if (nextIdx === prevIdx) return;
+  // Coordinated dual-device crossfade (laptop + smartphone stay locked on one timeline)
+  const triggerPreviewCrossfade = useCallback(
+    (nextIdx: number) => {
+      const prevIdx = renderedIndexRef.current;
+      if (nextIdx === prevIdx) return;
 
-    renderedIndexRef.current = nextIdx;
-    setRenderedIndex(nextIdx);
+      renderedIndexRef.current = nextIdx;
+      setRenderedIndex(nextIdx);
 
-    if (crossfadeTlRef.current) {
-      crossfadeTlRef.current.kill();
-      crossfadeTlRef.current = null;
-    }
-
-    const nextEl = previewLayerRefs.current[nextIdx];
-    const prevEl = previewLayerRefs.current[prevIdx];
-    const metaEl = metaRef.current;
-
-    // Ensure all non-participating layers stay cleanly hidden
-    for (let i = 0; i < total; i++) {
-      if (i === nextIdx || i === prevIdx) continue;
-      const layer = previewLayerRefs.current[i];
-      if (layer) gsap.set(layer, { opacity: 0, scale: 1, zIndex: 1 });
-    }
-
-    if (reducedMotionRef.current || !nextEl) {
-      if (nextEl) {
-        gsap.set(nextEl, { opacity: 1, scale: 1, zIndex: 20 });
+      if (crossfadeTlRef.current) {
+        crossfadeTlRef.current.kill();
+        crossfadeTlRef.current = null;
       }
-      if (prevEl) {
-        gsap.set(prevEl, { opacity: 0, scale: 1, zIndex: 1 });
+
+      const nextLaptop = laptopLayerRefs.current[nextIdx];
+      const prevLaptop = laptopLayerRefs.current[prevIdx];
+      const nextPhone = phoneLayerRefs.current[nextIdx];
+      const prevPhone = phoneLayerRefs.current[prevIdx];
+
+      for (let i = 0; i < total; i++) {
+        if (i === nextIdx || i === prevIdx) continue;
+        const l = laptopLayerRefs.current[i];
+        const p = phoneLayerRefs.current[i];
+        if (l) gsap.set(l, { opacity: 0, scale: 1, zIndex: 1 });
+        if (p) gsap.set(p, { opacity: 0, scale: 1, zIndex: 1 });
       }
-      return;
-    }
 
-    // Keep previous preview solid underneath while next smoothly crossfades on top
-    if (prevEl) {
-      gsap.set(prevEl, { opacity: 1, scale: 1, zIndex: 10 });
-    }
-    gsap.set(nextEl, { opacity: 0, scale: 1.028, zIndex: 20 });
+      if (reducedMotionRef.current || !nextLaptop) {
+        if (nextLaptop) gsap.set(nextLaptop, { opacity: 1, scale: 1, zIndex: 20 });
+        if (prevLaptop) gsap.set(prevLaptop, { opacity: 0, scale: 1, zIndex: 1 });
+        if (nextPhone) gsap.set(nextPhone, { opacity: 1, scale: 1, zIndex: 20 });
+        if (prevPhone) gsap.set(prevPhone, { opacity: 0, scale: 1, zIndex: 1 });
+        return;
+      }
 
-    const tl = gsap.timeline({
-      onComplete: () => {
-        if (prevEl) {
-          gsap.set(prevEl, { opacity: 0, scale: 1, zIndex: 1 });
-        }
-      },
-    });
+      if (prevLaptop) gsap.set(prevLaptop, { opacity: 1, scale: 1, zIndex: 10 });
+      if (prevPhone) gsap.set(prevPhone, { opacity: 1, scale: 1, zIndex: 10 });
 
-    tl.to(
-      nextEl,
-      {
-        opacity: 1,
-        scale: 1,
-        duration: TRANSITION_DURATION,
-        ease: TRANSITION_EASE,
-      },
-      0
-    );
+      gsap.set(nextLaptop, { opacity: 0, scale: 1.024, zIndex: 20 });
+      if (nextPhone) gsap.set(nextPhone, { opacity: 0, scale: 1.03, zIndex: 20 });
 
-    if (prevEl) {
+      const tl = gsap.timeline({
+        onComplete: () => {
+          if (prevLaptop) gsap.set(prevLaptop, { opacity: 0, scale: 1, zIndex: 1 });
+          if (prevPhone) gsap.set(prevPhone, { opacity: 0, scale: 1, zIndex: 1 });
+        },
+      });
+
       tl.to(
-        prevEl,
+        nextLaptop,
         {
-          scale: 0.985,
+          opacity: 1,
+          scale: 1,
           duration: TRANSITION_DURATION,
           ease: TRANSITION_EASE,
         },
         0
       );
-    }
 
-    if (metaEl) {
-      tl.fromTo(
-        metaEl,
-        { opacity: 0.55, y: 6 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: TRANSITION_DURATION * 0.85,
-          ease: TRANSITION_EASE,
-          clearProps: "transform,opacity",
-        },
-        0
-      );
-    }
+      if (nextPhone) {
+        tl.to(
+          nextPhone,
+          {
+            opacity: 1,
+            scale: 1,
+            duration: TRANSITION_DURATION,
+            ease: TRANSITION_EASE,
+          },
+          0
+        );
+      }
 
-    crossfadeTlRef.current = tl;
-  }, [total]);
+      if (prevLaptop) {
+        tl.to(
+          prevLaptop,
+          {
+            scale: 0.988,
+            duration: TRANSITION_DURATION,
+            ease: TRANSITION_EASE,
+          },
+          0
+        );
+      }
 
-  // Wait until target preview image is decoded before crossfading (keeps previous preview visible)
+      if (prevPhone) {
+        tl.to(
+          prevPhone,
+          {
+            scale: 0.985,
+            duration: TRANSITION_DURATION,
+            ease: TRANSITION_EASE,
+          },
+          0
+        );
+      }
+
+      crossfadeTlRef.current = tl;
+    },
+    [total]
+  );
+
+  // Hold previous preview visible until target screenshot is ready (zero blank frames)
   useEffect(() => {
     if (selectedIndex === renderedIndexRef.current) {
       pendingIndexRef.current = null;
@@ -309,12 +348,9 @@ export function ProjectsSection() {
     }
   }, [selectedIndex, triggerPreviewCrossfade]);
 
-  // Cleanup active timeline and timers on unmount
   useEffect(() => {
     return () => {
-      if (crossfadeTlRef.current) {
-        crossfadeTlRef.current.kill();
-      }
+      if (crossfadeTlRef.current) crossfadeTlRef.current.kill();
       if (wheelSnapTimerRef.current !== null) {
         window.clearTimeout(wheelSnapTimerRef.current);
       }
@@ -351,9 +387,6 @@ export function ProjectsSection() {
     } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
       event.preventDefault();
       stepProject(-1);
-    } else if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      setCaseStudyOpen(true);
     } else if (event.key === "Home") {
       event.preventDefault();
       goToIndex(0);
@@ -363,29 +396,52 @@ export function ProjectsSection() {
     }
   };
 
-  // Controlled non-passive mouse wheel & trackpad scrolling (clamped so fast flicks never skip erratically)
+  // Controlled non-passive wheel scrolling scoped strictly to the interactive left wheel
   useEffect(() => {
     const node = wheelContainerRef.current;
     if (!node) return;
 
     const onWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaY) < 4) return;
+      // Only handle vertical wheel intent inside the wheel container
+      if (event.deltaY === 0 || Math.abs(event.deltaY) < Math.abs(event.deltaX)) {
+        return;
+      }
+
       event.preventDefault();
+      event.stopPropagation();
 
       const now = performance.now();
-      if (now - wheelCooldownRef.current < 190) return;
+      if (now - wheelLastEventRef.current > 240) {
+        wheelDeltaAccRef.current = 0;
+      }
+      wheelLastEventRef.current = now;
 
-      // Clamp single wheel impulse to 1 step so fast trackpad flicks stay predictable and smooth
-      const direction = event.deltaY > 0 ? 1 : -1;
+      // Normalize line/page wheel modes so mouse wheels and trackpads feel consistent
+      const normalizedDelta =
+        event.deltaMode === 1
+          ? event.deltaY * 32
+          : event.deltaMode === 2
+            ? event.deltaY * 320
+            : event.deltaY;
+
+      wheelDeltaAccRef.current += normalizedDelta;
+
+      if (now - wheelCooldownRef.current < WHEEL_COOLDOWN_MS) return;
+      if (Math.abs(wheelDeltaAccRef.current) < WHEEL_THRESHOLD) return;
+
+      const direction = wheelDeltaAccRef.current > 0 ? 1 : -1;
+      wheelDeltaAccRef.current = 0;
       wheelCooldownRef.current = now;
       stepProject(direction);
     };
 
     node.addEventListener("wheel", onWheel, { passive: false });
-    return () => node.removeEventListener("wheel", onWheel);
+    return () => {
+      node.removeEventListener("wheel", onWheel);
+    };
   }, [stepProject]);
 
-  // Smooth continuous pointer drag on the curved wheel (snaps cleanly to nearest project on release)
+  // Smooth continuous pointer drag on the desktop project wheel
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     isDraggingRef.current = true;
@@ -432,300 +488,522 @@ export function ProjectsSection() {
     }
   };
 
-  const handleItemClick = (index: number) => {
+  const handleItemSelect = (index: number) => {
     if (didDragRef.current) {
       didDragRef.current = false;
       return;
     }
-    if (index === selectedIndex) {
-      setCaseStudyOpen(true);
-    } else {
-      goToIndex(index);
+    goToIndex(index);
+  };
+
+  // Horizontal touch swipe on the preview card for mobile/tablet (never blocks vertical page scroll)
+  const handlePreviewTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handlePreviewTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      stepProject(dx < 0 ? 1 : -1);
+      setTouchOverlayOpen(false);
     }
   };
 
+  const primaryActionHref = selected.liveUrl ?? selected.githubUrl;
+
   return (
-    <>
-      <section
-        id="projects"
-        aria-labelledby="projects-heading"
-        className="relative overflow-hidden border-t border-white/[0.06] bg-[#080609] py-20 text-[#F5F2F2] sm:py-28 lg:py-32"
-      >
-        {/* Synchronized Subtle Crimson Ambient Backdrop */}
-        <div
-          ref={glowRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-[18%] left-[22%] h-[500px] w-[500px] -translate-x-1/2 rounded-full blur-[150px] will-change-transform"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(229, 9, 32, 0.14) 0%, rgba(163, 13, 25, 0.04) 52%, rgba(8, 6, 9, 0) 75%)",
-          }}
-        />
+    <section
+      id="projects"
+      aria-labelledby="projects-heading"
+      className="relative overflow-hidden border-t border-white/[0.06] bg-[#080609] py-20 text-[#F5F2F2] sm:py-28 lg:py-32"
+    >
+      {/* Subtle Crimson Ambient Wash */}
+      <div
+        ref={glowRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[18%] left-[22%] h-[500px] w-[500px] -translate-x-1/2 rounded-full blur-[150px] will-change-transform"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(229, 9, 32, 0.14) 0%, rgba(163, 13, 25, 0.04) 52%, rgba(8, 6, 9, 0) 75%)",
+        }}
+      />
 
-        <div className="relative z-10 mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-12">
-          {/* Two-Column Cinematic Showcase */}
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-12 xl:gap-16">
-            {/* ========================================================
-                LEFT SIDE — Vertically Centered Continuous Curved Wheel
-               ======================================================== */}
-            <div className="lg:col-span-5">
-              <h2
-                id="projects-heading"
-                className="font-mono text-xs font-medium tracking-[0.26em] uppercase"
-              >
-                <span className="text-[#E50920]">Projects</span>{" "}
-                <span className="text-[#A6A0A5]">({totalLabel})</span>
-              </h2>
+      <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10 xl:px-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-center lg:gap-8 xl:gap-10">
+          {/* ========================================================
+              LEFT COLUMN — Consistent Editorial Project Wheel
+             ======================================================== */}
+          <div className="min-w-0">
+            <h2
+              id="projects-heading"
+              className="font-mono text-xs font-medium tracking-[0.26em] text-[#E50920] uppercase"
+            >
+              Projects
+            </h2>
 
-              {/* Mobile & Tablet Touch-Friendly Selector (< lg) */}
-              <div
-                role="tablist"
-                aria-label="Select a project"
-                onKeyDown={handleKeyDown}
-                className="mt-5 flex gap-2.5 overflow-x-auto pb-2 lg:hidden"
-              >
-                {projects.map((project, index) => {
-                  const isActive = index === selectedIndex;
-                  return (
+            {/* Mobile & Tablet Touch-Friendly Project Selector (< lg) */}
+            <div
+              role="tablist"
+              aria-label="Select a project"
+              onKeyDown={handleKeyDown}
+              className="mt-5 flex touch-pan-x gap-2.5 overflow-x-auto pb-2 lg:hidden"
+            >
+              {projects.map((project, index) => {
+                const isActive = index === selectedIndex;
+                return (
+                  <button
+                    key={project.slug}
+                    type="button"
+                    role="tab"
+                    id={`mobile-tab-${project.slug}`}
+                    aria-selected={isActive}
+                    onClick={() => {
+                      goToIndex(index);
+                      setTouchOverlayOpen(false);
+                    }}
+                    className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 font-sans text-xs font-bold tracking-[-0.01em] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] ${
+                      isActive
+                        ? "border-[#E50920] bg-[#E50920]/15 text-[#FFFFFF]"
+                        : "border-white/12 bg-white/[0.02] text-[#A6A0A5] hover:border-white/30 hover:text-[#F5F2F2]"
+                    }`}
+                  >
+                    <span>{project.name}</span>
+                    <span className="font-mono text-[10px] font-medium opacity-75">
+                      {project.primaryTag}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop Continuous Curved Vertical Project Wheel (lg+) */}
+            <div
+              ref={wheelContainerRef}
+              role="tablist"
+              aria-label="Projects wheel selector"
+              aria-orientation="vertical"
+              tabIndex={0}
+              onKeyDown={handleKeyDown}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerCancel={handlePointerUp}
+              onPointerLeave={handlePointerUp}
+              className="relative mt-4 hidden h-[470px] cursor-grab select-none overflow-hidden overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920] active:cursor-grabbing lg:block xl:h-[500px]"
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%)",
+                maskImage:
+                  "linear-gradient(to bottom, transparent 0%, black 16%, black 84%, transparent 100%)",
+              }}
+            >
+              {projects.map((project, index) => {
+                const isActive = index === selectedIndex;
+                const actionUrl = project.liveUrl ?? project.githubUrl;
+                const secondaryTag = getSecondaryTechTag(project);
+
+                return (
+                  <div
+                    key={project.slug}
+                    ref={(el) => {
+                      itemRefs.current[index] = el;
+                    }}
+                    style={{ transformOrigin: "left center" }}
+                    className={`group absolute top-1/2 left-0 flex w-[calc(100%-16px)] -translate-y-1/2 flex-nowrap items-center gap-2.5 pr-1 will-change-transform ${
+                      index === 0
+                        ? "z-20 opacity-100"
+                        : "z-10 pointer-events-none opacity-0"
+                    }`}
+                  >
                     <button
-                      key={project.slug}
-                      type="button"
-                      role="tab"
-                      id={`mobile-tab-${project.slug}`}
-                      aria-selected={isActive}
-                      onClick={() => goToIndex(index)}
-                      className={`shrink-0 rounded-full border px-4 py-2 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] ${
-                        isActive
-                          ? "border-[#E50920] bg-[#E50920]/15 text-[#F5F2F2]"
-                          : "border-white/12 bg-white/[0.02] text-[#A6A0A5] hover:border-white/30 hover:text-[#F5F2F2]"
-                      }`}
-                    >
-                      {project.name}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Desktop Vertically Centered Damped Curved Wheel (lg+) */}
-              <div
-                ref={wheelContainerRef}
-                role="tablist"
-                aria-label="Projects wheel selector"
-                aria-orientation="vertical"
-                tabIndex={0}
-                onKeyDown={handleKeyDown}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                onPointerLeave={handlePointerUp}
-                className="relative mt-4 hidden h-[470px] cursor-grab select-none overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920] active:cursor-grabbing lg:block xl:h-[510px]"
-                style={{
-                  WebkitMaskImage:
-                    "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)",
-                  maskImage:
-                    "linear-gradient(to bottom, transparent 0%, black 18%, black 82%, transparent 100%)",
-                }}
-              >
-                {projects.map((project, index) => {
-                  const isActive = index === selectedIndex;
-
-                  return (
-                    <button
-                      key={project.slug}
-                      ref={(el) => {
-                        itemRefs.current[index] = el;
-                      }}
                       type="button"
                       role="tab"
                       id={`tab-${project.slug}`}
                       aria-selected={isActive}
                       aria-controls={`project-panel-${project.slug}`}
-                      onClick={() => handleItemClick(index)}
-                      style={{ transformOrigin: "left center" }}
-                      className="group absolute top-1/2 left-0 flex w-full items-center gap-3 pr-2 text-left will-change-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
+                      onClick={() => handleItemSelect(index)}
+                      className="flex min-w-0 flex-nowrap items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
                     >
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span
-                          className={`leading-[1.1] tracking-tight transition-colors duration-300 ${
-                            isActive
-                              ? "text-[28px] font-bold text-[#F5F2F2] xl:text-[34px]"
-                              : "text-[23px] font-medium text-[#A6A0A5] group-hover:text-[#F5F2F2] xl:text-[27px]"
-                          }`}
-                        >
-                          {project.name}
-                        </span>
+                      {/* Unified single-line display typography across all 7 titles */}
+                      <span
+                        data-project-title="true"
+                        className={`truncate font-sans text-[20px] leading-[1.12] font-bold tracking-[-0.025em] whitespace-nowrap transition-colors duration-300 xl:text-[25px] ${
+                          isActive
+                            ? "text-[#FFFFFF]"
+                            : "text-[#857F86] group-hover:text-[#CFC9CF]"
+                        }`}
+                      >
+                        {project.name}
+                      </span>
 
-                        <span
-                          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] tracking-[0.08em] transition-colors duration-300 ${
-                            isActive
-                              ? "border-white/30 bg-white/[0.06] text-[#F5F2F2]"
-                              : "border-white/14 text-[#A6A0A5]"
-                          }`}
-                        >
-                          {project.primaryTag}
-                        </span>
+                      <span
+                        className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.06em] whitespace-nowrap transition-colors duration-300 ${
+                          isActive
+                            ? "border-white/30 bg-white/[0.08] text-[#FFFFFF]"
+                            : "border-white/14 text-[#8D878E]"
+                        }`}
+                      >
+                        {project.primaryTag}
+                      </span>
+                    </button>
 
-                        {/* Synchronized Small Crimson Circular Arrow (Always Mounted, Zero Reflow) */}
+                    {/* Active-only inline secondary tech badge + circular crimson arrow */}
+                    <div
+                      ref={(el) => {
+                        activeExtrasRefs.current[index] = el;
+                      }}
+                      className="flex shrink-0 items-center gap-2 opacity-0 will-change-transform"
+                    >
+                      {secondaryTag && (
+                        <span className="hidden shrink-0 items-center rounded-full border border-white/20 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-[0.06em] text-[#D8D3D8] whitespace-nowrap xl:inline-flex">
+                          {secondaryTag}
+                        </span>
+                      )}
+
+                      {actionUrl ? (
+                        <a
+                          href={actionUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          tabIndex={isActive ? 0 : -1}
+                          aria-label={
+                            project.liveUrl
+                              ? `Open live preview of ${project.name}`
+                              : `Open ${project.name} on GitHub`
+                          }
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E50920] text-[#FFFFFF] shadow-[0_6px_20px_rgba(229,9,32,0.45)] transition-transform duration-200 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
+                        >
+                          <ArrowRightIcon className="h-3.5 w-3.5" />
+                        </a>
+                      ) : (
                         <span
-                          ref={(el) => {
-                            arrowRefs.current[index] = el;
-                          }}
-                          role="presentation"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (isActive) setCaseStudyOpen(true);
-                          }}
-                          title={`Open ${project.name} case study`}
-                          style={{
-                            opacity: isActive ? 1 : 0,
-                            transform: isActive ? "scale(1)" : "scale(0.65)",
-                            pointerEvents: isActive ? "auto" : "none",
-                          }}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E50920] text-[#F5F2F2] shadow-[0_6px_20px_rgba(229,9,32,0.5)] will-change-transform"
+                          aria-hidden="true"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E50920] text-[#FFFFFF] shadow-[0_6px_20px_rgba(229,9,32,0.45)]"
                         >
                           <ArrowRightIcon className="h-3.5 w-3.5" />
                         </span>
-                      </div>
-                    </button>
-                  );
-                })}
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ========================================================
+              RIGHT COLUMN — Dual-Device Studio Showcase + Hover Overlay
+             ======================================================== */}
+          <div
+            id={`project-panel-${selected.slug}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${selected.slug}`}
+            className="min-w-0"
+          >
+            {/* Rounded Studio Preview Container (~20px border radius) */}
+            <div
+              data-preview-card="true"
+              onClick={() => {
+                if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                  setTouchOverlayOpen((prev) => !prev);
+                }
+              }}
+              onTouchStart={handlePreviewTouchStart}
+              onTouchEnd={handlePreviewTouchEnd}
+              className="group relative aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-white/[0.11] bg-[#0B090D] shadow-[0_32px_90px_rgba(0,0,0,0.78)] transition-colors duration-300 hover:border-white/20"
+            >
+              {/* Atmospheric Studio Lighting & Grounded Surface */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(ellipse 74% 62% at 45% 36%, rgba(255, 255, 255, 0.07) 0%, rgba(18, 14, 21, 0.55) 48%, rgba(8, 6, 9, 0.96) 100%)",
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(circle at 82% 20%, rgba(229, 9, 32, 0.13) 0%, rgba(229, 9, 32, 0) 50%)",
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[25%] border-t border-white/[0.06] bg-gradient-to-b from-[#16131A]/90 via-[#0E0B11] to-[#080609]"
+              />
+
+              {/* Dual-Device Stage: Modern Laptop + Overlapping Smartphone */}
+              <div className="relative h-full w-full">
+                {/* Primary Device — Modern Laptop Mockup */}
+                <div
+                  data-device="laptop"
+                  className="absolute top-[11%] left-[5.5%] z-10 w-[76.5%] sm:top-[10%] sm:left-[6%] sm:w-[76%]"
+                >
+                  {/* Laptop Display Lid */}
+                  <div className="relative rounded-t-[10px] rounded-b-[3px] border border-white/[0.14] bg-gradient-to-b from-[#1B1A20] to-[#0D0C10] p-[4px] shadow-[0_24px_60px_rgba(0,0,0,0.88)] sm:rounded-t-[14px] sm:p-[7px]">
+                    {/* Camera lens dot */}
+                    <span
+                      aria-hidden="true"
+                      className="mx-auto mb-[3px] block h-[3px] w-[3px] rounded-full bg-white/20 sm:mb-[4px] sm:h-[4px] sm:w-[4px]"
+                    />
+
+                    {/* Laptop 16:10 Screen Viewport */}
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-[#080609] ring-1 ring-white/[0.07] sm:rounded-[6px]">
+                      {projects.map((project, index) => {
+                        const isCurrent = index === renderedIndex;
+                        const isFailed = Boolean(failedSlugs[project.slug]);
+
+                        return (
+                          <div
+                            key={`laptop-${project.slug}`}
+                            ref={(el) => {
+                              laptopLayerRefs.current[index] = el;
+                            }}
+                            data-preview-layer="laptop"
+                            aria-hidden={!isCurrent}
+                            className={`absolute inset-0 will-change-transform ${
+                              index === 0 ? "z-20 opacity-100" : "z-0 opacity-0"
+                            }`}
+                          >
+                            {isFailed ? (
+                              <div className="flex h-full w-full flex-col items-center justify-center bg-[#100D12] p-6 text-center">
+                                <span className="font-mono text-[10px] tracking-[0.2em] text-[#E50920] uppercase">
+                                  {project.category}
+                                </span>
+                                <p className="mt-1.5 font-sans text-lg font-bold text-[#FFFFFF]">
+                                  {project.name}
+                                </p>
+                              </div>
+                            ) : (
+                              <Image
+                                src={project.imageSrc}
+                                alt={project.imageAlt}
+                                fill
+                                sizes="(max-width: 768px) 80vw, 560px"
+                                loading="eager"
+                                priority={index <= 1}
+                                onLoad={() => handleImageReady(index)}
+                                onError={() =>
+                                  handleImageError(index, project.slug)
+                                }
+                                className="object-cover object-top"
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {/* Subtle studio glass sheen */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-30 bg-gradient-to-tr from-transparent via-white/[0.015] to-white/[0.045]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Laptop Metallic Chassis Base */}
+                  <div className="relative mx-auto h-[8px] w-[108%] -translate-x-[3.7%] rounded-b-[9px] border-t border-white/[0.18] bg-gradient-to-b from-[#2E2C34] via-[#1C1A22] to-[#0E0D12] shadow-[0_14px_28px_rgba(0,0,0,0.9)] sm:h-[11px] sm:rounded-b-[12px]">
+                    <span
+                      aria-hidden="true"
+                      className="mx-auto block h-[2px] w-10 rounded-b-full bg-white/[0.18] sm:h-[3px] sm:w-14"
+                    />
+                  </div>
+                  {/* Grounded contact shadow */}
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mt-[-2px] h-[10px] w-[96%] rounded-full bg-black/80 blur-[10px]"
+                  />
+                </div>
+
+                {/* Secondary Device — Overlapping Smartphone Mockup on the Right */}
+                <div
+                  data-device="smartphone"
+                  className="absolute right-[5%] bottom-[10.5%] z-20 w-[22.5%] sm:right-[5.5%] sm:bottom-[10%] sm:w-[22%]"
+                >
+                  <div className="relative rounded-[16px] border border-white/[0.2] bg-gradient-to-b from-[#201E26] via-[#0F0E13] to-[#0A090D] p-[3.5px] shadow-[-14px_16px_38px_rgba(0,0,0,0.88),0_18px_36px_rgba(0,0,0,0.9)] sm:rounded-[23px] sm:p-[5px]">
+                    {/* Side hardware accents */}
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-[22%] -right-[2px] h-[12%] w-[2px] rounded-r-sm bg-white/20"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-[19%] -left-[2px] h-[9%] w-[2px] rounded-l-sm bg-white/18"
+                    />
+
+                    {/* Smartphone Screen Viewport */}
+                    <div className="relative aspect-[9/19] w-full overflow-hidden rounded-[13px] bg-[#080609] ring-1 ring-white/[0.08] sm:rounded-[18px]">
+                      {/* Dynamic Island pill */}
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-[5px] left-1/2 z-30 h-[5px] w-[32%] -translate-x-1/2 rounded-full bg-[#070609] ring-1 ring-white/[0.06] sm:top-[7px] sm:h-[7px]"
+                      />
+
+                      {projects.map((project, index) => {
+                        const isCurrent = index === renderedIndex;
+                        const isFailed = Boolean(failedSlugs[project.slug]);
+                        const objectPosition =
+                          PHONE_VIEWPORT_POSITION[project.slug] ?? "center top";
+
+                        return (
+                          <div
+                            key={`phone-${project.slug}`}
+                            ref={(el) => {
+                              phoneLayerRefs.current[index] = el;
+                            }}
+                            data-preview-layer="smartphone"
+                            aria-hidden={!isCurrent}
+                            className={`absolute inset-0 will-change-transform ${
+                              index === 0 ? "z-20 opacity-100" : "z-0 opacity-0"
+                            }`}
+                          >
+                            {isFailed ? (
+                              <div className="flex h-full w-full items-center justify-center bg-[#100D12] p-2 text-center">
+                                <span className="font-mono text-[8px] text-[#A6A0A5]">
+                                  {project.primaryTag}
+                                </span>
+                              </div>
+                            ) : (
+                              <Image
+                                src={project.imageSrc}
+                                alt={`${project.name} viewport preview`}
+                                fill
+                                sizes="(max-width: 768px) 30vw, 240px"
+                                loading="eager"
+                                priority={index <= 1}
+                                style={{ objectPosition }}
+                                className="object-cover"
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {/* Subtle screen reflection + home indicator */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-30 bg-gradient-to-tr from-transparent via-white/[0.02] to-white/[0.06]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-[4px] left-1/2 z-30 h-[2px] w-[34%] -translate-x-1/2 rounded-full bg-white/35 sm:bottom-[6px] sm:h-[2.5px]"
+                      />
+                    </div>
+                  </div>
+                  {/* Grounded smartphone shadow */}
+                  <div
+                    aria-hidden="true"
+                    className="mx-auto mt-[-2px] h-[8px] w-[82%] rounded-full bg-black/85 blur-[8px]"
+                  />
+                </div>
+              </div>
+
+              {/* Hover-Only Details Overlay INSIDE the Preview Card (Hidden by Default) */}
+              <div
+                data-preview-overlay="true"
+                className={`absolute inset-x-0 bottom-0 z-30 flex flex-col justify-end bg-[#080609]/92 px-4 pt-6 pb-4 backdrop-blur-[2px] transition-[opacity,transform] duration-300 ease-out sm:inset-0 sm:bg-transparent sm:bg-gradient-to-t sm:from-[#080609]/96 sm:via-[#080609]/74 sm:via-[40%] sm:to-transparent sm:px-6 sm:pt-20 sm:pb-5 sm:backdrop-blur-none ${
+                  touchOverlayOpen
+                    ? "pointer-events-auto translate-y-0 opacity-100 lg:pointer-events-none lg:translate-y-3 lg:opacity-0 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100"
+                    : "pointer-events-none translate-y-3 opacity-0 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100"
+                }`}
+              >
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
+                  <div className="max-w-[440px]">
+                    <h3 className="font-sans text-base font-bold tracking-[-0.02em] text-[#FFFFFF] sm:text-xl">
+                      {selected.name}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#D4CED3] sm:text-[13px]">
+                      {selected.overview}
+                    </p>
+                  </div>
+
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex shrink-0 flex-wrap items-center gap-2"
+                  >
+                    {selected.liveUrl && (
+                      <a
+                        href={selected.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#E50920] px-4 py-2 text-xs font-semibold tracking-[0.04em] text-[#FFFFFF] shadow-[0_8px_22px_rgba(229,9,32,0.4)] transition-colors duration-200 hover:bg-[#ff1b32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920]"
+                      >
+                        <span>Live Preview</span>
+                        <ArrowRightIcon className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+
+                    {selected.githubUrl && (
+                      <a
+                        href={selected.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`View ${selected.name} on GitHub`}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E50920] ${
+                          selected.liveUrl
+                            ? "border border-white/25 bg-[#080609]/80 text-[#F5F2F2] backdrop-blur-sm hover:border-white/60 hover:bg-[#080609]"
+                            : "bg-[#E50920] font-semibold text-[#FFFFFF] shadow-[0_8px_22px_rgba(229,9,32,0.35)] hover:bg-[#ff1b32]"
+                        }`}
+                      >
+                        <GitHubIcon className="h-3.5 w-3.5" />
+                        <span>GitHub</span>
+                        {!selected.liveUrl && (
+                          <ArrowRightIcon className="h-3.5 w-3.5" />
+                        )}
+                      </a>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* ========================================================
-                RIGHT SIDE — Zero-Flicker Crossfade Preview Stack
-               ======================================================== */}
-            <div
-              id={`project-panel-${selected.slug}`}
-              role="tabpanel"
-              aria-labelledby={`tab-${selected.slug}`}
-              className="lg:col-span-7"
-            >
-              {/* Layered Preview Frame — All Images Stay Mounted & Crossfade Smoothly */}
-              <div
-                onClick={() => setCaseStudyOpen(true)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setCaseStudyOpen(true);
-                  }
-                }}
-                aria-label={`Open full case study for ${selected.name}`}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-[#100D12] shadow-[0_30px_90px_rgba(0,0,0,0.72)] transition-colors duration-300 hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
-              >
-                <div className="relative aspect-[16/10] w-full bg-[#0C0A0E]">
-                  {projects.map((project, index) => {
-                    const isCurrent = index === renderedIndex;
-                    const isFailed = Boolean(failedSlugs[project.slug]);
+            {/* Minimal Counter & Exploration Strip Below the Card */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-[#A6A0A5]">
+              <span data-project-counter="true">
+                <span className="text-[#FFFFFF]">{selected.number}</span> /{" "}
+                {totalLabel}
+              </span>
 
-                    return (
-                      <div
-                        key={project.slug}
-                        ref={(el) => {
-                          previewLayerRefs.current[index] = el;
-                        }}
-                        aria-hidden={!isCurrent}
-                        className="absolute inset-0 will-change-transform"
-                      >
-                        {isFailed ? (
-                          <div className="flex h-full w-full flex-col items-center justify-center bg-[#100D12] p-8 text-center">
-                            <span className="font-mono text-xs tracking-[0.2em] text-[#E50920] uppercase">
-                              {project.category}
-                            </span>
-                            <p className="mt-2 font-display text-3xl text-[#F5F2F2] uppercase">
-                              {project.name}
-                            </p>
-                          </div>
-                        ) : (
-                          <Image
-                            src={project.imageSrc}
-                            alt={project.imageAlt}
-                            fill
-                            sizes="(max-width: 1024px) 100vw, 840px"
-                            loading="eager"
-                            priority={index <= 1}
-                            onLoad={() => handleImageReady(index)}
-                            onError={() => handleImageError(index, project.slug)}
-                            className="object-contain transition-transform duration-500 ease-out group-hover:scale-[1.015]"
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <span className="hidden text-[#A6A0A5]/75 lg:inline">
+                Scroll or drag to explore
+              </span>
 
-              {/* Minimal Editorial Bar Matching Reference Screenshot */}
-              <div className="mt-4 flex items-center justify-between font-mono text-xs text-[#A6A0A5]">
-                <span>
-                  <span className="text-[#F5F2F2]">{selected.number}</span> /{" "}
-                  {totalLabel}
-                </span>
-                <span className="hidden text-[#A6A0A5]/70 lg:inline">
-                  Scroll or drag to explore
-                </span>
-              </div>
+              {/* Deliberate touch-accessible controls on Mobile & Tablet (< lg) */}
+              <div className="flex items-center gap-3.5 lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => setTouchOverlayOpen((prev) => !prev)}
+                  className="text-[11px] font-medium text-[#F5F2F2]/85 underline underline-offset-4"
+                >
+                  {touchOverlayOpen ? "Hide Details" : "Details"}
+                </button>
 
-              {/* Synchronized Compact Project Actions Below Preview */}
-              <div
-                ref={metaRef}
-                className="mt-5 flex flex-col justify-between gap-4 border-t border-white/[0.08] pt-5 sm:flex-row sm:items-center"
-              >
-                <p className="max-w-[440px] text-sm leading-relaxed text-[#A6A0A5]">
-                  {selected.overview}
-                </p>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setCaseStudyOpen(true)}
-                    className="group inline-flex items-center gap-2 rounded-full bg-[#E50920] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[#F5F2F2] uppercase transition-colors duration-200 hover:bg-[#ff1b32] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
+                {primaryActionHref && (
+                  <a
+                    href={primaryActionHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#E50920]"
                   >
-                    <span>Case Study</span>
-                    <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </button>
-
-                  {selected.liveUrl && (
-                    <a
-                      href={selected.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-1.5 rounded-full border border-white/15 px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[#F5F2F2] uppercase transition-colors hover:border-white/40 hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
-                    >
-                      <span>Live</span>
-                      <ArrowUpRightIcon className="h-3.5 w-3.5 text-[#A6A0A5] group-hover:text-[#F5F2F2]" />
-                    </a>
-                  )}
-
-                  {selected.githubUrl && (
-                    <a
-                      href={selected.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`View ${selected.name} on GitHub`}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-[#A6A0A5] transition-colors hover:border-white/40 hover:text-[#F5F2F2] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E50920]"
-                    >
-                      <GitHubIcon className="h-4 w-4" />
-                    </a>
-                  )}
-                </div>
+                    <span>{selected.liveUrl ? "Live Preview" : "GitHub"}</span>
+                    <ArrowRightIcon className="h-3 w-3" />
+                  </a>
+                )}
               </div>
             </div>
           </div>
         </div>
-      </section>
-
-      {/* Dedicated Full-Screen Case Study Presentation */}
-      <ProjectCaseStudyModal
-        projects={projects}
-        activeIndex={selectedIndex}
-        isOpen={caseStudyOpen}
-        onClose={() => setCaseStudyOpen(false)}
-        onSelectIndex={goToIndex}
-      />
-    </>
+      </div>
+    </section>
   );
 }
