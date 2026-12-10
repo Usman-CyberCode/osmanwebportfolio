@@ -113,9 +113,9 @@ export function HeroSection() {
       {/* ========================================================
           LAYER 4: Balanced Three-Column Editorial Foreground
          ======================================================== */}
-      <div className="relative z-30 mx-auto grid w-full max-w-[1640px] grid-cols-1 gap-10 px-5 pt-2 pb-24 sm:px-8 sm:pb-24 md:grid-cols-2 md:items-start md:gap-10 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-16 xl:px-14 xl:pb-20 2xl:px-16 2xl:pb-24">
+      <div className="relative z-30 mx-auto grid w-full max-w-[1640px] grid-cols-1 gap-10 px-5 pt-4 pb-14 sm:px-8 sm:pb-20 md:grid-cols-2 md:items-start md:gap-10 md:pt-2 md:pb-24 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-16 xl:px-14 xl:pb-20 2xl:px-16 2xl:pb-24">
         {/* LEFT COLUMN — Greeting, Name, Role, Intro & Availability */}
-        <div className="relative max-w-[440px] lg:max-w-[330px] lg:translate-y-6 xl:max-w-[385px] xl:translate-y-8 2xl:max-w-[410px] 2xl:translate-y-10">
+        <div className="relative w-full max-w-[440px] lg:max-w-[330px] lg:translate-y-6 xl:max-w-[385px] xl:translate-y-8 2xl:max-w-[410px] 2xl:translate-y-10">
           {/* Soft dark legibility backing behind intro text (keeps PO letters above bright & clear) */}
           <div
             aria-hidden="true"
@@ -127,14 +127,14 @@ export function HeroSection() {
           />
 
           {/* Introduction Group — Script Greeting + Stacked Display Name */}
-          <div className="pt-3 sm:pt-4 lg:pt-2">
+          <div className="pt-2 sm:pt-4 lg:pt-2">
             {/* Script Greeting */}
-            <p className="animate-hero-fade delay-100 font-script text-[2.7rem] leading-[1.08] text-white/95 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-[3.25rem] lg:text-[3.45rem] xl:text-[3.9rem] 2xl:text-[4.2rem]">
+            <p className="animate-hero-fade delay-100 font-script text-[2.55rem] leading-[1.2] text-white/95 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-[3.25rem] sm:leading-[1.12] lg:text-[3.45rem] lg:leading-[1.08] xl:text-[3.9rem] 2xl:text-[4.2rem]">
               {PORTFOLIO_DATA.greeting}
             </p>
 
             {/* Bold Stacked Display Name */}
-            <h1 className="animate-hero-fade delay-200 -mt-2.5 font-display text-[4.15rem] leading-[0.85] font-normal tracking-[0.015em] uppercase sm:text-[5rem] lg:text-[5.55rem] xl:text-[6.55rem] 2xl:text-[7.1rem]">
+            <h1 className="animate-hero-fade delay-200 mt-1.5 flex flex-col gap-1.5 font-display text-[4rem] leading-[0.9] font-normal tracking-[0.015em] uppercase sm:-mt-1 sm:gap-1 sm:text-[5rem] sm:leading-[0.87] lg:-mt-2.5 lg:block lg:gap-0 lg:text-[5.55rem] lg:leading-[0.85] xl:text-[6.55rem] 2xl:text-[7.1rem]">
               <span className="block text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
                 {PORTFOLIO_DATA.firstName}
               </span>
@@ -145,17 +145,17 @@ export function HeroSection() {
           </div>
 
           {/* Role Line */}
-          <p className="animate-hero-fade delay-300 mt-4 font-mono text-[11px] font-semibold tracking-[0.22em] text-[#E50920] uppercase sm:text-xs">
+          <p className="animate-hero-fade delay-300 mt-5 font-mono text-[11px] leading-snug font-semibold tracking-[0.16em] text-[#E50920] uppercase sm:mt-4 sm:text-xs sm:tracking-[0.22em]">
             Full-Stack Web Developer
           </p>
 
           {/* Short Introduction */}
-          <p className="animate-hero-fade delay-300 mt-3 max-w-[335px] text-sm leading-relaxed text-[#bebbc4] xl:max-w-[365px] xl:text-[15px]">
+          <p className="animate-hero-fade delay-300 mt-3.5 max-w-full text-[14px] leading-[1.65] text-[#bebbc4] sm:mt-3 sm:max-w-[335px] sm:text-sm sm:leading-relaxed xl:max-w-[365px] xl:text-[15px]">
             {PORTFOLIO_DATA.intro}
           </p>
 
           {/* Freelance Availability Indicator */}
-          <div className="animate-hero-fade delay-500 mt-7 flex items-center gap-2.5 text-[11px] font-medium tracking-[0.18em] text-white/85 uppercase">
+          <div className="animate-hero-fade delay-500 mt-6 flex items-center gap-2.5 text-[11px] leading-snug font-medium tracking-[0.14em] text-white/85 uppercase sm:mt-7 sm:tracking-[0.18em]">
             <GlobeIcon className="h-3.5 w-3.5 shrink-0 text-[#E50920]" />
             <span>{PORTFOLIO_DATA.availability}</span>
           </div>

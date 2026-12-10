@@ -54,7 +54,7 @@ export function FloatingSocialMenu() {
     <div
       ref={containerRef}
       data-floating-social-menu="true"
-      className="fixed right-5 bottom-5 z-50 sm:right-7 sm:bottom-7"
+      className="fixed right-6 bottom-6 z-50 hidden md:flex lg:right-7 lg:bottom-7"
     >
       {/* Radial Expandable Social Action Buttons (Centered on FAB) */}
       <div
