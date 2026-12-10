@@ -40,51 +40,36 @@ const WHEEL_DISPLAY_TITLES: Record<string, string> = {
 };
 
 /**
- * Authentic 390x844 (@2x) mobile-responsive captures from live deployments.
- * Projects without a live deployment or dedicated mobile capture intentionally
- * render a clean desktop-only studio scene without cropping desktop screenshots.
+ * Full-bleed 16:10 photorealistic studio showcase renders composited with each
+ * project's authentic desktop screenshot (and authentic 390x844 live mobile
+ * capture for Workspace Manager Hackathon and American Lyceum School).
  */
-const VERIFIED_MOBILE_SCREENSHOTS: Partial<Record<string, string>> = {
-  "workspace-manager-hackathon": "/images/projects/workspace-manager-mobile.png",
-  "american-lyceum-school": "/images/projects/american-lyceum-mobile.png",
-};
-
-/**
- * Restrained per-project atmospheric studio lighting tints harmonizing each
- * project's real UI palette with DevArc's obsidian studio aesthetic.
- */
-const SCENE_AMBIENT_GLOW: Record<string, string> = {
+const PHOTOREALISTIC_SHOWCASES: Record<string, string> = {
   "workspace-manager-hackathon":
-    "radial-gradient(ellipse 75% 62% at 52% 34%, rgba(79, 130, 255, 0.16) 0%, rgba(28, 32, 48, 0.35) 50%, rgba(8, 6, 9, 0.96) 100%)",
-  "american-lyceum-school":
-    "radial-gradient(ellipse 75% 62% at 50% 34%, rgba(212, 168, 72, 0.17) 0%, rgba(24, 34, 62, 0.42) 50%, rgba(8, 6, 9, 0.96) 100%)",
-  "nexus-workspace":
-    "radial-gradient(ellipse 75% 62% at 50% 34%, rgba(112, 138, 255, 0.15) 0%, rgba(18, 20, 34, 0.45) 50%, rgba(8, 6, 9, 0.96) 100%)",
-  "aura-store":
-    "radial-gradient(ellipse 75% 62% at 50% 34%, rgba(229, 9, 32, 0.18) 0%, rgba(30, 12, 16, 0.46) 50%, rgba(8, 6, 9, 0.96) 100%)",
-  taskflow:
-    "radial-gradient(ellipse 75% 62% at 50% 34%, rgba(229, 9, 32, 0.14) 0%, rgba(24, 15, 20, 0.45) 50%, rgba(8, 6, 9, 0.96) 100%)",
-  "redux-counter":
-    "radial-gradient(ellipse 75% 62% at 50% 34%, rgba(215, 212, 224, 0.14) 0%, rgba(24, 22, 30, 0.45) 50%, rgba(8, 6, 9, 0.96) 100%)",
-  "student-management-api":
-    "radial-gradient(ellipse 75% 62% at 50% 34%, rgba(229, 9, 32, 0.15) 0%, rgba(24, 14, 22, 0.45) 50%, rgba(8, 6, 9, 0.96) 100%)",
+    "/images/projects/showcase-workspace-manager.png",
+  "american-lyceum-school": "/images/projects/showcase-american-lyceum.png",
+  "nexus-workspace": "/images/projects/showcase-nexus-workspace.png",
+  "aura-store": "/images/projects/showcase-aura-store.png",
+  taskflow: "/images/projects/showcase-taskflow.png",
+  "redux-counter": "/images/projects/showcase-redux-counter.png",
+  "student-management-api": "/images/projects/showcase-student-api.png",
 };
 
 const STEP_Y = 76;
-const WHEEL_THRESHOLD = 32;
-const WHEEL_COOLDOWN_MS = 165;
+const WHEEL_PIXELS_PER_PROJECT = 120;
+const WHEEL_IDLE_SNAP_MS = 115;
 
 export function ProjectsSection() {
   const projects = PORTFOLIO_DATA.showcaseProjects;
   const total = projects.length;
 
-  // Single visual-center-locked active index (drives title highlight, counter, overlay & scene)
+  // Single visual-center-locked active index (drives title highlight, counter, overlay & showcase)
   const [activeIndex, setActiveIndex] = useState(0);
   const [renderedIndex, setRenderedIndex] = useState(0);
   const [failedSlugs, setFailedSlugs] = useState<Record<string, boolean>>({});
   const [touchOverlayOpen, setTouchOverlayOpen] = useState(false);
 
-  // GPU-composited refs (zero React re-renders per ticker frame)
+  // GPU-composited refs (zero React re-renders per animation frame)
   const wheelContainerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const arrowRefs = useRef<(HTMLElement | null)[]>([]);
@@ -93,16 +78,16 @@ export function ProjectsSection() {
 
   const targetPosRef = useRef(0);
   const currentPosRef = useRef(0);
+  const velocityRef = useRef(0);
   const activeVisualRef = useRef(0);
   const renderedIndexRef = useRef(0);
   const isDraggingRef = useRef(false);
+  const isWheelingRef = useRef(false);
   const dragLastYRef = useRef(0);
   const dragAccumulatedRef = useRef(0);
   const didDragRef = useRef(false);
-  const wheelSnapTimerRef = useRef<number | null>(null);
-  const wheelCooldownRef = useRef(0);
-  const wheelDeltaAccRef = useRef(0);
-  const wheelLastEventRef = useRef(0);
+  const wheelIdleTimerRef = useRef<number | null>(null);
+  const dragResetTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const loadedIndicesRef = useRef<Set<number>>(new Set([0]));
   const pendingIndexRef = useRef<number | null>(null);
@@ -214,7 +199,7 @@ export function ProjectsSection() {
     [total]
   );
 
-  // Single exponentially damped GSAP ticker locked to visual center
+  // Single velocity-aware GSAP ticker with natural deceleration
   useEffect(() => {
     applyWheelGeometry(currentPosRef.current);
 
@@ -223,7 +208,8 @@ export function ProjectsSection() {
       const current = currentPosRef.current;
       const diff = target - current;
 
-      if (Math.abs(diff) < 0.0008) {
+      if (Math.abs(diff) < 0.0006) {
+        velocityRef.current = 0;
         if (current !== target) {
           currentPosRef.current = target;
           applyWheelGeometry(target);
@@ -233,6 +219,7 @@ export function ProjectsSection() {
       }
 
       if (reducedMotionRef.current) {
+        velocityRef.current = 0;
         currentPosRef.current = target;
         applyWheelGeometry(target);
         syncVisualActive(target);
@@ -240,9 +227,14 @@ export function ProjectsSection() {
       }
 
       const dt = Math.min(deltaTime, 40) / 1000;
-      const damping = isDraggingRef.current ? 22 : 12.5;
+      const damping = isDraggingRef.current
+        ? 22
+        : isWheelingRef.current
+          ? 15.5
+          : 10.5;
       const alpha = 1 - Math.exp(-damping * dt);
       const next = current + diff * alpha;
+      velocityRef.current = Math.abs(next - current) / Math.max(dt, 0.001);
       currentPosRef.current = next;
       applyWheelGeometry(next);
       syncVisualActive(next);
@@ -254,7 +246,7 @@ export function ProjectsSection() {
     };
   }, [applyWheelGeometry, syncVisualActive]);
 
-  // Initialize unified studio scene layers once so GSAP exclusively owns crossfades
+  // Initialize mounted photorealistic showcase layers once so GSAP owns crossfades cleanly
   useEffect(() => {
     for (let i = 0; i < total; i++) {
       const sceneEl = sceneLayerRefs.current[i];
@@ -268,10 +260,10 @@ export function ProjectsSection() {
   }, [total]);
 
   /**
-   * Clean studio dark-dip crossfade across unified per-project scene layers:
-   * - Outgoing scene dims quickly (0.22s) so two bright UIs never double-expose.
-   * - Incoming scene rises smoothly (0.34s at +0.07s) with zero blank black frame.
-   * - All other layers are immediately cleared so no prior phone/laptop layer can leak.
+   * Adaptive clean studio crossfade:
+   * - Slow/deliberate changes: smooth dark-dip outgoing fade (0.20s) + incoming rise (0.30s at +0.04s).
+   * - Fast multi-project scrolling: crisp rapid swap (0.10s / 0.15s) so preview stays locked to hand speed.
+   * - Always resets every inactive layer immediately so ghosting or leaked layers can never occur.
    */
   const triggerSceneCrossfade = useCallback(
     (nextIdx: number) => {
@@ -301,10 +293,15 @@ export function ProjectsSection() {
         return;
       }
 
+      const isFastScroll = velocityRef.current > 3.2;
+      const outDuration = isFastScroll ? 0.1 : 0.2;
+      const inDuration = isFastScroll ? 0.16 : 0.3;
+      const inDelay = isFastScroll ? 0 : 0.04;
+
       if (prevScene) {
         gsap.set(prevScene, { zIndex: 10 });
       }
-      gsap.set(nextScene, { opacity: 0, scale: 1.018, zIndex: 20 });
+      gsap.set(nextScene, { opacity: 0, scale: isFastScroll ? 1.008 : 1.016, zIndex: 20 });
 
       const tl = gsap.timeline({
         onComplete: () => {
@@ -317,8 +314,8 @@ export function ProjectsSection() {
           prevScene,
           {
             opacity: 0,
-            scale: 0.986,
-            duration: 0.22,
+            scale: 0.99,
+            duration: outDuration,
             ease: "power2.inOut",
           },
           0
@@ -330,10 +327,10 @@ export function ProjectsSection() {
         {
           opacity: 1,
           scale: 1,
-          duration: 0.34,
+          duration: inDuration,
           ease: "power3.out",
         },
-        0.07
+        inDelay
       );
 
       crossfadeTlRef.current = tl;
@@ -341,7 +338,7 @@ export function ProjectsSection() {
     [total]
   );
 
-  // Synchronize studio scene transitions strictly with the visually centered activeIndex
+  // Synchronize studio showcase strictly with the visually centered activeIndex
   useEffect(() => {
     if (activeIndex === renderedIndexRef.current) {
       pendingIndexRef.current = null;
@@ -359,8 +356,11 @@ export function ProjectsSection() {
   useEffect(() => {
     return () => {
       if (crossfadeTlRef.current) crossfadeTlRef.current.kill();
-      if (wheelSnapTimerRef.current !== null) {
-        window.clearTimeout(wheelSnapTimerRef.current);
+      if (wheelIdleTimerRef.current !== null) {
+        window.clearTimeout(wheelIdleTimerRef.current);
+      }
+      if (dragResetTimerRef.current !== null) {
+        window.clearTimeout(dragResetTimerRef.current);
       }
     };
   }, []);
@@ -404,7 +404,13 @@ export function ProjectsSection() {
     }
   };
 
-  // Controlled non-passive wheel scrolling strictly scoped to the left project wheel
+  /**
+   * Velocity-proportional non-passive wheel scrolling strictly scoped to the left wheel:
+   * - Slow scroll moves slowly and precisely with zero accidental skips.
+   * - Fast scroll travels directly across multiple projects at full user velocity.
+   * - Snaps cleanly to the nearest centered project with natural deceleration on idle.
+   * - Normal page scrolling works untouched everywhere outside the wheel container.
+   */
   useEffect(() => {
     const node = wheelContainerRef.current;
     if (!node) return;
@@ -417,12 +423,6 @@ export function ProjectsSection() {
       event.preventDefault();
       event.stopPropagation();
 
-      const now = performance.now();
-      if (now - wheelLastEventRef.current > 220) {
-        wheelDeltaAccRef.current = 0;
-      }
-      wheelLastEventRef.current = now;
-
       const normalizedDelta =
         event.deltaMode === 1
           ? event.deltaY * 32
@@ -430,27 +430,48 @@ export function ProjectsSection() {
             ? event.deltaY * 320
             : event.deltaY;
 
-      wheelDeltaAccRef.current += normalizedDelta;
+      // Preserve exact scroll delta & amplify momentum smoothly on high-velocity flicks
+      const absDelta = Math.abs(normalizedDelta);
+      const velocityBoost = absDelta > 180 ? 1 + Math.min(0.65, (absDelta - 180) / 480) : 1;
+      const projectDelta = (normalizedDelta * velocityBoost) / WHEEL_PIXELS_PER_PROJECT;
 
-      if (now - wheelCooldownRef.current < WHEEL_COOLDOWN_MS) return;
-      if (Math.abs(wheelDeltaAccRef.current) < WHEEL_THRESHOLD) return;
+      isWheelingRef.current = true;
+      targetPosRef.current += projectDelta;
 
-      const direction = wheelDeltaAccRef.current > 0 ? 1 : -1;
-      wheelDeltaAccRef.current = 0;
-      wheelCooldownRef.current = now;
-      stepProject(direction);
+      if (reducedMotionRef.current) {
+        const snapped = Math.round(targetPosRef.current);
+        targetPosRef.current = snapped;
+        currentPosRef.current = snapped;
+        applyWheelGeometry(snapped);
+        syncVisualActive(snapped);
+        return;
+      }
+
+      if (wheelIdleTimerRef.current !== null) {
+        window.clearTimeout(wheelIdleTimerRef.current);
+      }
+
+      wheelIdleTimerRef.current = window.setTimeout(() => {
+        isWheelingRef.current = false;
+        targetPosRef.current = Math.round(targetPosRef.current);
+      }, WHEEL_IDLE_SNAP_MS);
     };
 
     node.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       node.removeEventListener("wheel", onWheel);
     };
-  }, [stepProject]);
+  }, [applyWheelGeometry, syncVisualActive]);
 
   // Uniform constant-stride pointer drag on the desktop project wheel
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     isDraggingRef.current = true;
+    isWheelingRef.current = false;
+    if (wheelIdleTimerRef.current !== null) {
+      window.clearTimeout(wheelIdleTimerRef.current);
+      wheelIdleTimerRef.current = null;
+    }
     dragLastYRef.current = event.clientY;
     dragAccumulatedRef.current = 0;
     didDragRef.current = false;
@@ -475,10 +496,10 @@ export function ProjectsSection() {
     targetPosRef.current = Math.round(targetPosRef.current);
 
     if (didDragRef.current) {
-      if (wheelSnapTimerRef.current !== null) {
-        window.clearTimeout(wheelSnapTimerRef.current);
+      if (dragResetTimerRef.current !== null) {
+        window.clearTimeout(dragResetTimerRef.current);
       }
-      wheelSnapTimerRef.current = window.setTimeout(() => {
+      dragResetTimerRef.current = window.setTimeout(() => {
         didDragRef.current = false;
       }, 60);
     }
@@ -536,7 +557,7 @@ export function ProjectsSection() {
       <div className="relative z-10 mx-auto w-full max-w-[1880px] px-5 sm:px-8 lg:px-8 xl:px-10 2xl:pl-14 2xl:pr-20">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,48%)_minmax(0,52%)] lg:items-center lg:gap-6 xl:gap-8 2xl:grid-cols-[minmax(0,46%)_minmax(0,54%)]">
           {/* ========================================================
-              LEFT COLUMN — Single-Line 58–64px Curved Rotating Wheel
+              LEFT COLUMN — Velocity-Responsive Curved Project Wheel
              ======================================================== */}
           <div className="min-w-0">
             <h2
@@ -693,7 +714,7 @@ export function ProjectsSection() {
           </div>
 
           {/* ========================================================
-              RIGHT COLUMN — Unified Non-Shifting Studio Preview Stack
+              RIGHT COLUMN — Photorealistic Full-Bleed Studio Showcases
              ======================================================== */}
           <div
             id={`project-panel-${activeProject.slug}`}
@@ -701,7 +722,7 @@ export function ProjectsSection() {
             aria-labelledby={`tab-${activeProject.slug}`}
             className="min-w-0"
           >
-            {/* Large Rounded Studio Container (~20px radius, 16:10) */}
+            {/* Large Rounded Photorealistic Studio Showcase Card (~20px radius, 16:10) */}
             <div
               data-preview-card="true"
               onClick={() => {
@@ -711,17 +732,14 @@ export function ProjectsSection() {
               }}
               onTouchStart={handlePreviewTouchStart}
               onTouchEnd={handlePreviewTouchEnd}
-              className="group relative aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-white/[0.11] bg-[#09070B] shadow-[0_36px_100px_rgba(0,0,0,0.82)] transition-colors duration-300 hover:border-white/20"
+              className="group relative aspect-[16/10] w-full overflow-hidden rounded-[20px] border border-white/[0.12] bg-[#0B090D] shadow-[0_36px_100px_rgba(0,0,0,0.82)] transition-colors duration-300 hover:border-white/22"
             >
-              {/* Persistent Unified Per-Project Studio Scenes (zero laptop shifting, zero phone leaks) */}
+              {/* Persistent Full-Bleed Photorealistic Showcase Layers (1-pixel aligned devices across all 7 scenes) */}
               {projects.map((project, index) => {
                 const isCurrent = index === renderedIndex;
                 const isFailed = Boolean(failedSlugs[project.slug]);
-                const mobileSrc = VERIFIED_MOBILE_SCREENSHOTS[project.slug];
-                const hasMobile = Boolean(mobileSrc);
-                const ambientBg =
-                  SCENE_AMBIENT_GLOW[project.slug] ??
-                  "radial-gradient(ellipse 75% 62% at 50% 34%, rgba(255,255,255,0.08) 0%, rgba(16,13,20,0.5) 50%, rgba(8,6,9,0.96) 100%)";
+                const showcaseSrc =
+                  PHOTOREALISTIC_SHOWCASES[project.slug] ?? project.imageSrc;
 
                 return (
                   <div
@@ -731,131 +749,34 @@ export function ProjectsSection() {
                     }}
                     data-scene-layer="true"
                     data-project-slug={project.slug}
-                    data-has-mobile={hasMobile ? "true" : "false"}
                     aria-hidden={!isCurrent}
                     className={`absolute inset-0 will-change-transform ${
                       index === 0 ? "z-20 opacity-100" : "z-0 opacity-0"
                     }`}
                   >
-                    {/* Project-Matched Atmospheric Studio Backdrop & Grounded Surface */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{ background: ambientBg }}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-[18%] border-t border-white/[0.07] bg-gradient-to-b from-[#1A1620]/90 via-[#100D14] to-[#080609]"
-                    />
-
-                    {/* Studio Device Composition */}
-                    <div
-                      className="relative h-full w-full"
-                      style={{ perspective: "1600px" }}
-                    >
-                      {/* Primary Laptop Device — Stable Fixed Position Per Scene */}
-                      <div
-                        data-device="laptop"
-                        className={`absolute top-[5%] z-10 ${
-                          hasMobile
-                            ? "left-[2.5%] w-[82.5%]"
-                            : "left-[5.5%] w-[89%]"
-                        }`}
-                      >
-                        <div className="relative rounded-t-[10px] rounded-b-[3px] border border-white/[0.16] bg-gradient-to-b from-[#201E26] to-[#0D0C10] p-[4px] shadow-[0_26px_65px_rgba(0,0,0,0.9)] sm:rounded-t-[14px] sm:p-[6px]">
-                          <span
-                            aria-hidden="true"
-                            className="mx-auto mb-[3px] block h-[3px] w-[3px] rounded-full bg-white/25 sm:mb-[4px] sm:h-[4px] sm:w-[4px]"
-                          />
-
-                          {/* Complete 16:10 Desktop Viewport (object-contain, zero cropping) */}
-                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[4px] bg-[#080609] ring-1 ring-white/[0.08] sm:rounded-[6px]">
-                            {isFailed ? (
-                              <div className="flex h-full w-full flex-col items-center justify-center bg-[#100D12] p-6 text-center">
-                                <span className="font-mono text-[10px] tracking-[0.2em] text-[#E50920] uppercase">
-                                  {project.category}
-                                </span>
-                                <p className="mt-1.5 font-sans text-lg font-bold text-[#FFFFFF]">
-                                  {project.name}
-                                </p>
-                              </div>
-                            ) : (
-                              <Image
-                                src={project.imageSrc}
-                                alt={project.imageAlt}
-                                fill
-                                sizes="(max-width: 1024px) 90vw, 860px"
-                                loading="eager"
-                                priority={index <= 1}
-                                onLoad={() => handleImageReady(index)}
-                                onError={() =>
-                                  handleImageError(index, project.slug)
-                                }
-                                className="object-contain"
-                              />
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Precision Metallic Laptop Base Deck */}
-                        <div className="relative mx-auto h-[8px] w-[106%] -translate-x-[2.8%] rounded-b-[9px] border-t border-white/[0.2] bg-gradient-to-b from-[#33313B] via-[#1F1D25] to-[#0E0D12] shadow-[0_14px_30px_rgba(0,0,0,0.92)] sm:h-[12px] sm:rounded-b-[12px]">
-                          <span
-                            aria-hidden="true"
-                            className="mx-auto block h-[2px] w-12 rounded-b-full bg-white/[0.18] sm:h-[3px] sm:w-16"
-                          />
-                        </div>
-                        <div
-                          aria-hidden="true"
-                          className="mx-auto mt-[-2px] h-[10px] w-[96%] rounded-full bg-black/85 blur-[10px]"
-                        />
+                    {isFailed ? (
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-[#100D12] p-8 text-center">
+                        <span className="font-mono text-xs tracking-[0.2em] text-[#E50920] uppercase">
+                          {project.category}
+                        </span>
+                        <p className="mt-2 font-sans text-2xl font-bold text-[#FFFFFF]">
+                          {project.name}
+                        </p>
                       </div>
-
-                      {/* Secondary Smartphone Device (Rendered ONLY When Genuine 390x844 Mobile Capture Exists) */}
-                      {mobileSrc && (
-                        <div
-                          data-device="smartphone"
-                          className="absolute right-[2.5%] bottom-[5.5%] z-20 w-[24.5%] sm:right-[3%] sm:bottom-[6%] sm:w-[24%]"
-                        >
-                          <div className="relative rounded-[18px] border border-white/[0.22] bg-gradient-to-b from-[#25232C] via-[#100F14] to-[#0A090D] p-[3.5px] shadow-[-16px_18px_42px_rgba(0,0,0,0.9),0_20px_38px_rgba(0,0,0,0.92)] sm:rounded-[26px] sm:p-[5px]">
-                            <span
-                              aria-hidden="true"
-                              className="absolute top-[22%] -right-[2px] h-[11%] w-[2px] rounded-r-sm bg-white/22"
-                            />
-                            <span
-                              aria-hidden="true"
-                              className="absolute top-[19%] -left-[2px] h-[8.5%] w-[2px] rounded-l-sm bg-white/20"
-                            />
-
-                            {/* Exact 390:844 Portrait Mobile Viewport */}
-                            <div className="relative aspect-[390/844] w-full overflow-hidden rounded-[14px] bg-[#080609] ring-1 ring-white/[0.08] sm:rounded-[21px]">
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute top-[5px] left-1/2 z-30 h-[5px] w-[30%] -translate-x-1/2 rounded-full bg-[#070609]/90 ring-1 ring-white/[0.08] sm:top-[6px] sm:h-[6px]"
-                              />
-
-                              <Image
-                                src={mobileSrc}
-                                alt={`Live mobile responsive interface of ${project.name} at 390x844`}
-                                fill
-                                sizes="(max-width: 768px) 32vw, 280px"
-                                loading="eager"
-                                priority={index <= 1}
-                                className="object-contain object-top"
-                              />
-
-                              <span
-                                aria-hidden="true"
-                                className="pointer-events-none absolute bottom-[4px] left-1/2 z-30 h-[2px] w-[34%] -translate-x-1/2 rounded-full bg-black/30 ring-1 ring-white/25 sm:bottom-[5px] sm:h-[2.5px]"
-                              />
-                            </div>
-                          </div>
-                          <div
-                            aria-hidden="true"
-                            className="mx-auto mt-[-2px] h-[8px] w-[84%] rounded-full bg-black/85 blur-[8px]"
-                          />
-                        </div>
-                      )}
-                    </div>
+                    ) : (
+                      <Image
+                        src={showcaseSrc}
+                        alt={`Photorealistic studio device showcase of ${project.name}`}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 1020px"
+                        quality={92}
+                        loading="eager"
+                        priority={index <= 2}
+                        onLoad={() => handleImageReady(index)}
+                        onError={() => handleImageError(index, project.slug)}
+                        className="object-cover"
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -863,7 +784,7 @@ export function ProjectsSection() {
               {/* Hover-Only Details Overlay INSIDE the Preview Card (Full Original Project Name) */}
               <div
                 data-preview-overlay="true"
-                className={`absolute inset-x-0 bottom-0 z-30 flex flex-col justify-end bg-[#080609]/92 px-4 pt-6 pb-4 backdrop-blur-[2px] transition-[opacity,transform] duration-300 ease-out sm:bg-transparent sm:bg-gradient-to-t sm:from-[#080609]/96 sm:via-[#080609]/82 sm:via-[58%] sm:to-transparent sm:px-7 sm:pt-16 sm:pb-6 sm:backdrop-blur-none ${
+                className={`absolute inset-x-0 bottom-0 z-30 flex flex-col justify-end bg-[#080609]/92 px-4 pt-6 pb-4 backdrop-blur-[2px] transition-[opacity,transform] duration-300 ease-out sm:bg-transparent sm:bg-gradient-to-t sm:from-[#080609]/95 sm:via-[#080609]/78 sm:via-[55%] sm:to-transparent sm:px-7 sm:pt-16 sm:pb-6 sm:backdrop-blur-none ${
                   touchOverlayOpen
                     ? "pointer-events-auto translate-y-0 opacity-100 lg:pointer-events-none lg:translate-y-3 lg:opacity-0 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100"
                     : "pointer-events-none translate-y-3 opacity-0 lg:group-hover:pointer-events-auto lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-within:pointer-events-auto lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100"
