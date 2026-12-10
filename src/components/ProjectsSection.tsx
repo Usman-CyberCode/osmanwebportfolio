@@ -47,7 +47,7 @@ const WHEEL_DISPLAY_TITLES: Record<string, string> = {
 const PHOTOREALISTIC_SHOWCASES: Record<string, string> = {
   "workspace-manager-hackathon":
     "/images/projects/showcase-workspace-manager.png",
-  "american-lyceum-school": "/images/projects/showcase-american-lyceum.png",
+  "american-lyceum-school": "/images/projects/american-lyceum-showcase.jpg",
   "nexus-workspace": "/images/projects/showcase-nexus-workspace.png",
   "aura-store": "/images/projects/showcase-aura-store.png",
   taskflow: "/images/projects/showcase-taskflow.png",

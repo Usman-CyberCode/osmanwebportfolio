@@ -65,7 +65,7 @@ export function ContactSection() {
 
       <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-10 xl:px-12">
         {/* Centered Luxury Finale Display */}
-        <div className="mx-auto max-w-[980px] text-center">
+        <div className="mx-auto max-w-[1060px] text-center">
           <p
             data-gsap="reveal"
             className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.26em] text-[#A6A0A5] uppercase"
@@ -83,10 +83,13 @@ export function ContactSection() {
                 LET&apos;S BUILD
               </span>
             </span>
-            <span className="mt-1 block overflow-hidden">
-              <span data-gsap="mask-line" className="block">
-                <span className="text-[#E50920]">SOMETHING</span>{" "}
-                <span className="font-editorial font-normal tracking-normal text-[#F5F2F2] lowercase italic">
+            <span className="mt-1 block overflow-hidden px-3 pb-5 -mb-4">
+              <span
+                data-gsap="mask-line"
+                className="inline-flex flex-wrap items-baseline justify-center gap-x-3 sm:gap-x-5"
+              >
+                <span className="text-[#E50920]">SOMETHING</span>
+                <span className="pr-2 font-editorial font-normal tracking-normal text-[#F5F2F2] lowercase italic">
                   great.
                 </span>
               </span>

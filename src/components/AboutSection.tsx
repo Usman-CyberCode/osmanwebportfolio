@@ -31,10 +31,10 @@ export function AboutSection() {
                 MORE THAN
               </span>
             </span>
-            <span className="mt-1 flex flex-wrap items-baseline gap-x-4 overflow-hidden sm:gap-x-6 lg:justify-end">
+            <span className="mt-1 flex flex-wrap items-baseline gap-x-4 overflow-hidden pl-2 pb-6 -mb-5 sm:gap-x-6 lg:justify-end lg:pr-14 xl:pr-20">
               <span
                 data-gsap="mask-line"
-                className="font-editorial text-[3.75rem] leading-[0.86] font-normal tracking-normal text-[#E50920] lowercase italic sm:text-[5.8rem] lg:text-[7.75rem] xl:text-[9rem]"
+                className="pr-1 font-editorial text-[3.75rem] leading-[0.86] font-normal tracking-normal text-[#E50920] lowercase italic sm:text-[5.8rem] lg:text-[7.75rem] xl:text-[9rem]"
               >
                 just
               </span>
