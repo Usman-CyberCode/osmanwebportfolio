@@ -1,13 +1,24 @@
 import Image from "next/image";
 import { PORTFOLIO_DATA } from "@/data/portfolio";
-import {
-  GitHubIcon,
-  GlobeIcon,
-  LinkedInIcon,
-  MailIcon,
-  MapPinIcon,
-  PlusIcon,
-} from "./Icons";
+import { GlobeIcon, PlusIcon } from "./Icons";
+
+const HERO_HIGHLIGHTS = [
+  {
+    key: "NEXT.JS",
+    line1: "REACT & TYPESCRIPT",
+    line2: "FRONTEND STACK",
+  },
+  {
+    key: "PRISMA",
+    line1: "SQLITE & API ROUTES",
+    line2: "BACKEND & DATA",
+  },
+  {
+    key: "C++",
+    line1: "OOP & DSA",
+    line2: "PROBLEM SOLVING",
+  },
+] as const;
 
 export function HeroSection() {
   return (
@@ -17,7 +28,7 @@ export function HeroSection() {
       className="relative flex min-h-[100svh] w-full flex-col justify-end overflow-hidden bg-[#080609] pt-20 sm:pt-24 lg:pt-0"
     >
       {/* ========================================================
-          LAYER 1: Deep Cinematic Atmospheric Lighting & Particles
+          LAYER 1: Deep Cinematic Atmospheric Lighting
          ======================================================== */}
       <div
         aria-hidden="true"
@@ -28,7 +39,7 @@ export function HeroSection() {
           className="animate-glow-breathe absolute top-[18%] left-1/2 h-[540px] w-[540px] -translate-x-1/2 rounded-full blur-[120px] sm:h-[680px] sm:w-[760px]"
           style={{
             background:
-              "radial-gradient(circle, rgba(196, 20, 28, 0.38) 0%, rgba(125, 10, 18, 0.22) 45%, rgba(8, 6, 9, 0) 75%)",
+              "radial-gradient(circle, rgba(196, 20, 28, 0.36) 0%, rgba(125, 10, 18, 0.2) 45%, rgba(8, 6, 9, 0) 75%)",
           }}
         />
 
@@ -37,16 +48,7 @@ export function HeroSection() {
           className="animate-glow-breathe-slow absolute top-[44%] left-1/2 h-[380px] w-[520px] -translate-x-1/2 rounded-full blur-[95px]"
           style={{
             background:
-              "radial-gradient(ellipse at center, rgba(235, 32, 42, 0.26) 0%, rgba(110, 10, 16, 0.12) 52%, transparent 78%)",
-          }}
-        />
-
-        {/* Upper subtle crimson top wash */}
-        <div
-          className="absolute inset-x-0 top-0 h-[55%]"
-          style={{
-            background:
-              "radial-gradient(ellipse 75% 55% at 50% 10%, rgba(165, 15, 22, 0.14) 0%, transparent 70%)",
+              "radial-gradient(ellipse at center, rgba(235, 32, 42, 0.24) 0%, rgba(110, 10, 16, 0.1) 52%, transparent 78%)",
           }}
         />
 
@@ -55,52 +57,42 @@ export function HeroSection() {
       </div>
 
       {/* ========================================================
-          LAYER 2: Monumental Edge-to-Edge Red PORTFOLIO Wordmark
+          LAYER 2: Prominent Edge-to-Edge Red PORTFOLIO Wordmark
          ======================================================== */}
       <div
         aria-hidden="true"
         data-gsap="hero-parallax"
-        className="animate-hero-backdrop pointer-events-none absolute inset-x-0 top-[76px] z-10 flex select-none justify-center overflow-hidden pb-24 sm:top-[74px] lg:top-[64px]"
+        className="animate-hero-backdrop pointer-events-none absolute inset-x-0 top-[78px] z-10 flex select-none justify-center overflow-hidden pb-24 sm:top-[76px] lg:top-[74px]"
       >
         <div className="w-full px-4 text-center sm:px-6 lg:px-10">
-          <span className="portfolio-wordmark block origin-top font-display text-[22vw] leading-[0.82] font-normal tracking-[0.005em] uppercase [transform:scaleY(1.22)] opacity-45 sm:text-[23.5vw] sm:opacity-80 lg:text-[23.4vw] lg:[transform:scaleY(1.26)] lg:opacity-95">
+          <span className="portfolio-wordmark block origin-top font-display text-[22vw] leading-[0.82] font-normal tracking-[0.005em] uppercase [transform:scaleY(1.22)] opacity-45 sm:text-[23.5vw] sm:opacity-80 lg:text-[23.4vw] lg:[transform:scaleY(1.28)] lg:opacity-95">
             PORTFOLIO
           </span>
         </div>
       </div>
 
       {/* ========================================================
-          LAYER 3: Center Portrait Cutout (Desktop / Tablet Overlay)
+          LAYER 3: Centrally Positioned Dominant Portrait Cutout
          ======================================================== */}
-      <div className="animate-portrait-entrance pointer-events-none relative z-20 mx-auto mt-2 flex w-full max-w-[300px] justify-center sm:max-w-[390px] lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:h-[80vh] lg:max-h-[710px] lg:max-w-none lg:items-end xl:h-[83vh] xl:max-h-[745px]">
-        <div className="relative aspect-[1219/1290] w-full max-w-[300px] sm:max-w-[390px] lg:aspect-auto lg:h-full lg:w-[min(38vw,540px)] lg:max-w-none lg:translate-x-3 xl:w-[min(40vw,585px)] xl:translate-x-5 2xl:w-[min(41vw,615px)]">
+      <div className="animate-portrait-entrance pointer-events-none relative z-20 mx-auto mt-2 flex w-full max-w-[300px] justify-center sm:max-w-[390px] lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:h-[85vh] lg:max-h-[770px] lg:max-w-none lg:items-end xl:h-[88vh] xl:max-h-[820px]">
+        <div className="relative aspect-[1219/1290] w-full max-w-[300px] sm:max-w-[390px] lg:aspect-auto lg:h-full lg:w-[min(39vw,560px)] lg:max-w-none xl:w-[min(41vw,615px)] 2xl:w-[min(42vw,650px)]">
           {/* Subtle Crimson Rim Halo Directly Behind Portrait Silhouette */}
           <div
             aria-hidden="true"
             className="absolute inset-x-[12%] top-[10%] bottom-[18%] rounded-full blur-[68px]"
             style={{
               background:
-                "radial-gradient(ellipse at 50% 42%, rgba(215, 26, 34, 0.36) 0%, rgba(125, 12, 18, 0.16) 54%, transparent 78%)",
+                "radial-gradient(ellipse at 50% 42%, rgba(215, 26, 34, 0.34) 0%, rgba(125, 12, 18, 0.15) 54%, transparent 78%)",
             }}
           />
 
-          {/* Subtle Left-Side Cinematic Red Rim Accent */}
-          <div
-            aria-hidden="true"
-            className="absolute top-[36%] left-[10%] h-[40%] w-[26%] rounded-full blur-[46px]"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(235, 32, 48, 0.24) 0%, transparent 72%)",
-            }}
-          />
-
-          {/* Original Portrait (Transparent Cutout) — object-fit: contain, never stretched */}
+          {/* Original Portrait (Transparent Cutout) — object-fit: contain */}
           <Image
             src={PORTFOLIO_DATA.portraitSrc}
             alt={PORTFOLIO_DATA.portraitAlt}
             fill
             priority
-            sizes="(max-width: 640px) 300px, (max-width: 1024px) 390px, 615px"
+            sizes="(max-width: 640px) 300px, (max-width: 1024px) 390px, 650px"
             className="portrait-mask object-contain object-bottom drop-shadow-[0_14px_34px_rgba(0,0,0,0.88)]"
           />
         </div>
@@ -109,16 +101,16 @@ export function HeroSection() {
       {/* Seamless Full-Width Hero Bottom Floor Blend (Desktop) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-32 bg-gradient-to-t from-[#080609] via-[#080609]/65 to-transparent lg:block"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-28 bg-gradient-to-t from-[#080609] via-[#080609]/65 to-transparent lg:block"
       />
 
       {/* ========================================================
-          LAYER 4: Main Editorial Content Grid (Left & Right Columns)
+          LAYER 4: Balanced Three-Column Editorial Foreground
          ======================================================== */}
-      <div className="relative z-30 mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-9 px-5 pt-2 pb-12 sm:px-8 sm:pb-14 md:grid-cols-2 md:items-start md:gap-8 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-12 xl:px-12 xl:pb-16">
-        {/* LEFT COLUMN — Identity, Intro, CTAs & Availability */}
-        <div className="relative max-w-[440px] lg:max-w-[335px] xl:max-w-[385px]">
-          {/* Soft dark radial legibility shield behind left text over PORTFOLIO letters */}
+      <div className="relative z-30 mx-auto grid w-full max-w-[1520px] grid-cols-1 gap-10 px-5 pt-2 pb-24 sm:px-8 sm:pb-24 md:grid-cols-2 md:items-start md:gap-10 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-12 xl:px-14 xl:pb-16">
+        {/* LEFT COLUMN — Greeting, Name, Role, Intro & Availability */}
+        <div className="relative max-w-[440px] lg:max-w-[330px] xl:max-w-[385px]">
+          {/* Soft dark legibility backing behind left text over PORTFOLIO */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10 rounded-3xl opacity-85 blur-2xl"
@@ -129,12 +121,12 @@ export function HeroSection() {
           />
 
           {/* Script Greeting */}
-          <p className="animate-hero-fade delay-100 font-script text-[2.45rem] leading-none text-white/95 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-[2.95rem] lg:text-[3.15rem] xl:text-[3.35rem]">
+          <p className="animate-hero-fade delay-100 font-script text-[2.6rem] leading-none text-white/95 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-[3.1rem] lg:text-[3.25rem] xl:text-[3.55rem]">
             {PORTFOLIO_DATA.greeting}
           </p>
 
           {/* Bold Stacked Display Name */}
-          <h1 className="animate-hero-fade delay-200 -mt-1.5 font-display text-[3.85rem] leading-[0.88] font-normal tracking-[0.015em] uppercase sm:text-[4.65rem] lg:text-[4.9rem] xl:text-[5.55rem]">
+          <h1 className="animate-hero-fade delay-200 -mt-1.5 font-display text-[4rem] leading-[0.86] font-normal tracking-[0.015em] uppercase sm:text-[4.85rem] lg:text-[5.25rem] xl:text-[6.1rem]">
             <span className="block text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
               {PORTFOLIO_DATA.firstName}
             </span>
@@ -142,27 +134,28 @@ export function HeroSection() {
               {PORTFOLIO_DATA.lastName}
             </span>
           </h1>
+
+          {/* Role Line */}
+          <p className="animate-hero-fade delay-300 mt-4 font-mono text-[11px] font-semibold tracking-[0.22em] text-[#E50920] uppercase sm:text-xs">
+            Full-Stack Web Developer
+          </p>
+
           {/* Short Introduction */}
-          <p className="animate-hero-fade delay-300 mt-4 max-w-[335px] text-sm leading-relaxed text-[#bebbc4] xl:max-w-[360px] xl:text-[15px]">
+          <p className="animate-hero-fade delay-300 mt-3 max-w-[340px] text-sm leading-relaxed text-[#bebbc4] xl:max-w-[365px] xl:text-[15px]">
             {PORTFOLIO_DATA.intro}
           </p>
 
-
           {/* Freelance Availability Indicator */}
-          <div className="animate-hero-fade delay-500 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium tracking-[0.18em] text-white/80 uppercase">
-            <span className="inline-flex items-center gap-2.5">
-              <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-              </span>
-              <GlobeIcon className="h-3.5 w-3.5 text-[#ef233c]" />
-              <span>{PORTFOLIO_DATA.availability}</span>
-            </span>
+          <div className="animate-hero-fade delay-500 mt-7 flex items-center gap-2.5 text-[11px] font-medium tracking-[0.18em] text-white/85 uppercase">
+            <GlobeIcon className="h-3.5 w-3.5 shrink-0 text-[#E50920]" />
+            <span>{PORTFOLIO_DATA.availability}</span>
           </div>
         </div>
 
-        {/* RIGHT COLUMN — Editorial Statement, Verifiable Stack, Projects & Socials */}
+        {/* RIGHT COLUMN — Editorial Statement & Verifiable Core Focus (No Fake Stats) */}
         <aside
-          aria-label="Developer highlights and links"
-          className="relative w-full max-w-[440px] md:mt-2 lg:mt-0 lg:w-[280px] lg:max-w-[290px] xl:w-[325px] xl:max-w-[330px]"
+          aria-label="Developer statement and technical focus"
+          className="relative w-full max-w-[440px] md:mt-2 lg:mt-0 lg:w-[270px] lg:max-w-[275px] lg:pb-12 xl:w-[305px] xl:max-w-[310px] xl:pb-14"
         >
           {/* Soft dark legibility backing for right column */}
           <div
@@ -174,7 +167,7 @@ export function HeroSection() {
             }}
           />
 
-          {/* Signature Editorial Statement (matching hero-reference.png) */}
+          {/* Editorial Statement */}
           <div className="animate-hero-fade delay-300 flex items-start gap-3.5">
             <span
               aria-hidden="true"
@@ -187,43 +180,22 @@ export function HeroSection() {
             </p>
           </div>
 
-
-          {/* Band 3: Real Social Links & Location */}
-          <div className="animate-hero-fade delay-600 mt-6 border-t border-white/[0.1] pt-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                {PORTFOLIO_DATA.socialLinks.map((social) => (
-                  <a
-                    key={social.label}
-                    href={social.href}
-                    target={social.type === "email" ? undefined : "_blank"}
-                    rel={
-                      social.type === "email"
-                        ? undefined
-                        : "noopener noreferrer"
-                    }
-                    aria-label={`${social.label} — ${PORTFOLIO_DATA.fullName}`}
-                    title={social.label}
-                    className="group inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white/80 backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#ef233c] hover:bg-[#dc1e26]/18 hover:text-white hover:shadow-[0_6px_18px_rgba(220,30,38,0.35)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dc1e26]"
-                  >
-                    {social.type === "github" && (
-                      <GitHubIcon className="h-[18px] w-[18px]" />
-                    )}
-                    {social.type === "linkedin" && (
-                      <LinkedInIcon className="h-[18px] w-[18px]" />
-                    )}
-                    {social.type === "email" && (
-                      <MailIcon className="h-[18px] w-[18px]" />
-                    )}
-                  </a>
-                ))}
+          {/* Real Verifiable Technical Focus (3 Clean Editorial Rows) */}
+          <div className="animate-hero-fade delay-500 mt-8 divide-y divide-white/[0.1] border-t border-white/[0.1]">
+            {HERO_HIGHLIGHTS.map((item) => (
+              <div
+                key={item.key}
+                className="grid grid-cols-[106px_minmax(0,1fr)] items-center gap-4 py-4 xl:grid-cols-[118px_minmax(0,1fr)]"
+              >
+                <span className="font-display text-[2rem] leading-none tracking-[0.02em] text-[#E50920] uppercase xl:text-[2.25rem]">
+                  {item.key}
+                </span>
+                <div className="font-mono text-[10px] leading-[1.55] tracking-[0.16em] text-white/75 uppercase">
+                  <span className="block text-white/90">{item.line1}</span>
+                  <span className="block text-white/55">{item.line2}</span>
+                </div>
               </div>
-
-              <div className="flex items-center gap-1.5 text-right text-[11px] text-white/55">
-                <MapPinIcon className="h-3.5 w-3.5 shrink-0 text-[#ef233c]/85" />
-                <span>PAKISTAN</span>
-              </div>
-            </div>
+            ))}
           </div>
         </aside>
       </div>

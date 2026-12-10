@@ -1,5 +1,6 @@
 import { AboutSection } from "@/components/AboutSection";
 import { ContactSection } from "@/components/ContactSection";
+import { FloatingSocialMenu } from "@/components/FloatingSocialMenu";
 import { GsapScrollOrchestrator } from "@/components/GsapScrollOrchestrator";
 import { HeroSection } from "@/components/HeroSection";
 import { JourneySection } from "@/components/JourneySection";
@@ -13,6 +14,7 @@ export default function Home() {
     <div className="relative min-h-screen bg-[#080609]">
       <GsapScrollOrchestrator />
       <ScrollProgressHud />
+      <FloatingSocialMenu />
       <Navbar />
       <main>
         <HeroSection />
