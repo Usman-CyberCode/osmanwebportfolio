@@ -158,7 +158,7 @@ export const PORTFOLIO_DATA = {
       technologies: ["HTML", "CSS", "TypeScript", "JavaScript"],
       githubUrl: "https://github.com/Usman-CyberCode/Amercianlyceumschool",
       liveUrl: "https://lyceumgroupofschools.vercel.app/",
-      imageSrc: "/images/projects/american-lyceum-showcase.jpeg",
+      imageSrc: "/images/projects/american-lyceum-showcase.jpg",
       imageAlt:
         "Live interface screenshot of American Lyceum International School website",
       isLiveCapture: true,
