@@ -60,10 +60,10 @@ export function HeroSection() {
       <div
         aria-hidden="true"
         data-gsap="hero-parallax"
-        className="animate-hero-backdrop pointer-events-none absolute inset-x-0 top-[76px] z-10 flex select-none justify-center overflow-hidden pb-16 sm:top-[74px] lg:top-[66px]"
+        className="animate-hero-backdrop pointer-events-none absolute inset-x-0 top-[76px] z-10 flex select-none justify-center overflow-hidden pb-24 sm:top-[74px] lg:top-[64px]"
       >
-        <div className="w-full max-w-[1680px] px-2 text-center sm:px-3">
-          <span className="portfolio-wordmark block origin-top font-display text-[19.5vw] leading-[0.82] font-normal tracking-[-0.02em] uppercase [transform:scaleY(1.26)] opacity-45 sm:text-[21.5vw] sm:opacity-80 lg:text-[min(22.6vw,22.5rem)] lg:[transform:scaleY(1.3)] lg:opacity-95">
+        <div className="w-full px-4 text-center sm:px-6 lg:px-10">
+          <span className="portfolio-wordmark block origin-top font-display text-[22vw] leading-[0.82] font-normal tracking-[0.005em] uppercase [transform:scaleY(1.22)] opacity-45 sm:text-[23.5vw] sm:opacity-80 lg:text-[23.4vw] lg:[transform:scaleY(1.26)] lg:opacity-95">
             PORTFOLIO
           </span>
         </div>

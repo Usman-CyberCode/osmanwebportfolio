@@ -69,7 +69,7 @@ export function Navbar() {
     <>
       <header
         className={`fixed inset-x-0 top-0 z-50 w-full max-w-full transition-all duration-300 ${isScrolled
-          ? "border-b border-white/[0.08] bg-[#080609]/85 py-3.5 backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.55)]"
+          ? "bg-[#080609]/85 py-3.5 backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.55)]"
           : "bg-gradient-to-b from-[#080609]/90 via-[#080609]/40 to-transparent py-4 sm:py-5"
           }`}
       >
@@ -97,19 +97,12 @@ export function Navbar() {
                   <a
                     href={item.href}
                     onClick={() => handleNavClick(item.href)}
-                    className={`group relative py-1 text-[13px] font-medium tracking-[0.1em] uppercase transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dc1e26] ${isActive
+                    className={`relative py-1 text-[13px] font-medium tracking-[0.1em] uppercase transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#dc1e26] ${isActive
                       ? "text-white"
                       : "text-white/70 hover:text-white"
                       }`}
                   >
                     {item.label}
-                    <span
-                      aria-hidden="true"
-                      className={`absolute inset-x-0 -bottom-0.5 h-[2px] origin-left rounded-full bg-[#ef233c] transition-transform duration-300 ${isActive
-                        ? "scale-x-100"
-                        : "scale-x-0 group-hover:scale-x-100"
-                        }`}
-                    />
                   </a>
                 </li>
               );
