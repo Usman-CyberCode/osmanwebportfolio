@@ -62,10 +62,16 @@ export function HeroSection() {
       <div
         aria-hidden="true"
         data-gsap="hero-parallax"
-        className="animate-hero-backdrop pointer-events-none absolute inset-x-0 top-[78px] z-10 flex select-none justify-center overflow-hidden pb-24 sm:top-[76px] lg:top-[74px]"
+        className="animate-hero-backdrop pointer-events-none absolute inset-x-0 top-[78px] z-10 flex select-none justify-center px-2 pb-36 sm:top-[82px] sm:px-3 lg:top-[76px] lg:px-4 xl:px-5"
       >
-        <div className="w-full px-4 text-center sm:px-6 lg:px-10">
-          <span className="portfolio-wordmark block origin-top font-display text-[22vw] leading-[0.82] font-normal tracking-[0.005em] uppercase [transform:scaleY(1.22)] opacity-45 sm:text-[23.5vw] sm:opacity-80 lg:text-[23.4vw] lg:[transform:scaleY(1.28)] lg:opacity-95">
+        <div
+          data-portfolio-wordmark-wrap="true"
+          className="@container flex w-full justify-center"
+        >
+          <span
+            data-portfolio-wordmark="true"
+            className="portfolio-wordmark inline-block origin-top whitespace-nowrap font-display text-[26cqw] leading-[0.82] font-normal tracking-[-0.015em] uppercase [transform:scaleY(1.22)] opacity-75 sm:text-[26.4cqw] sm:[transform:scaleY(1.28)] sm:opacity-85 lg:text-[26.5cqw] lg:[transform:scaleY(1.36)] lg:opacity-95"
+          >
             PORTFOLIO
           </span>
         </div>
@@ -74,8 +80,8 @@ export function HeroSection() {
       {/* ========================================================
           LAYER 3: Centrally Positioned Dominant Portrait Cutout
          ======================================================== */}
-      <div className="animate-portrait-entrance pointer-events-none relative z-20 mx-auto mt-2 flex w-full max-w-[300px] justify-center sm:max-w-[390px] lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:h-[85vh] lg:max-h-[770px] lg:max-w-none lg:items-end xl:h-[88vh] xl:max-h-[820px]">
-        <div className="relative aspect-[1219/1290] w-full max-w-[300px] sm:max-w-[390px] lg:aspect-auto lg:h-full lg:w-[min(39vw,560px)] lg:max-w-none xl:w-[min(41vw,615px)] 2xl:w-[min(42vw,650px)]">
+      <div className="animate-portrait-entrance pointer-events-none relative z-20 mx-auto mt-2 flex w-full max-w-[310px] justify-center sm:max-w-[410px] lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:h-[91vh] lg:max-h-[850px] lg:max-w-none lg:items-end xl:h-[93vh] xl:max-h-[900px] 2xl:h-[94vh] 2xl:max-h-[950px]">
+        <div className="relative aspect-[1219/1290] w-full max-w-[310px] sm:max-w-[410px] lg:aspect-auto lg:h-full lg:w-[min(44vw,650px)] lg:max-w-none xl:w-[min(46vw,720px)] 2xl:w-[min(47vw,780px)]">
           {/* Subtle Crimson Rim Halo Directly Behind Portrait Silhouette */}
           <div
             aria-hidden="true"
@@ -92,7 +98,7 @@ export function HeroSection() {
             alt={PORTFOLIO_DATA.portraitAlt}
             fill
             priority
-            sizes="(max-width: 640px) 300px, (max-width: 1024px) 390px, 650px"
+            sizes="(max-width: 640px) 310px, (max-width: 1024px) 410px, 780px"
             className="portrait-mask object-contain object-bottom drop-shadow-[0_14px_34px_rgba(0,0,0,0.88)]"
           />
         </div>
@@ -107,26 +113,26 @@ export function HeroSection() {
       {/* ========================================================
           LAYER 4: Balanced Three-Column Editorial Foreground
          ======================================================== */}
-      <div className="relative z-30 mx-auto grid w-full max-w-[1520px] grid-cols-1 gap-10 px-5 pt-2 pb-24 sm:px-8 sm:pb-24 md:grid-cols-2 md:items-start md:gap-10 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-12 xl:px-14 xl:pb-16">
+      <div className="relative z-30 mx-auto grid w-full max-w-[1640px] grid-cols-1 gap-10 px-5 pt-2 pb-24 sm:px-8 sm:pb-24 md:grid-cols-2 md:items-start md:gap-10 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-16 xl:px-14 xl:pb-20 2xl:px-16 2xl:pb-24">
         {/* LEFT COLUMN — Greeting, Name, Role, Intro & Availability */}
-        <div className="relative max-w-[440px] lg:max-w-[330px] xl:max-w-[385px]">
-          {/* Soft dark legibility backing behind left text over PORTFOLIO */}
+        <div className="relative max-w-[440px] lg:max-w-[330px] xl:max-w-[385px] 2xl:max-w-[410px]">
+          {/* Soft dark legibility backing behind intro text (keeps PO letters above bright & clear) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-10 rounded-3xl opacity-85 blur-2xl"
+            className="pointer-events-none absolute -inset-x-6 top-[52%] -bottom-6 -z-10 rounded-3xl opacity-80 blur-2xl"
             style={{
               background:
-                "radial-gradient(ellipse at 35% 45%, rgba(8, 6, 9, 0.88) 0%, rgba(8, 6, 9, 0.55) 55%, transparent 82%)",
+                "radial-gradient(ellipse at 35% 55%, rgba(8, 6, 9, 0.9) 0%, rgba(8, 6, 9, 0.55) 55%, transparent 82%)",
             }}
           />
 
           {/* Script Greeting */}
-          <p className="animate-hero-fade delay-100 font-script text-[2.6rem] leading-none text-white/95 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-[3.1rem] lg:text-[3.25rem] xl:text-[3.55rem]">
+          <p className="animate-hero-fade delay-100 font-script text-[2.7rem] leading-none text-white/95 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-[3.25rem] lg:text-[3.45rem] xl:text-[3.9rem] 2xl:text-[4.2rem]">
             {PORTFOLIO_DATA.greeting}
           </p>
 
           {/* Bold Stacked Display Name */}
-          <h1 className="animate-hero-fade delay-200 -mt-1.5 font-display text-[4rem] leading-[0.86] font-normal tracking-[0.015em] uppercase sm:text-[4.85rem] lg:text-[5.25rem] xl:text-[6.1rem]">
+          <h1 className="animate-hero-fade delay-200 -mt-1.5 font-display text-[4.15rem] leading-[0.85] font-normal tracking-[0.015em] uppercase sm:text-[5rem] lg:text-[5.55rem] xl:text-[6.55rem] 2xl:text-[7.1rem]">
             <span className="block text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
               {PORTFOLIO_DATA.firstName}
             </span>
@@ -141,7 +147,7 @@ export function HeroSection() {
           </p>
 
           {/* Short Introduction */}
-          <p className="animate-hero-fade delay-300 mt-3 max-w-[340px] text-sm leading-relaxed text-[#bebbc4] xl:max-w-[365px] xl:text-[15px]">
+          <p className="animate-hero-fade delay-300 mt-3 max-w-[335px] text-sm leading-relaxed text-[#bebbc4] xl:max-w-[365px] xl:text-[15px]">
             {PORTFOLIO_DATA.intro}
           </p>
 
@@ -155,12 +161,12 @@ export function HeroSection() {
         {/* RIGHT COLUMN — Editorial Statement & Verifiable Core Focus (No Fake Stats) */}
         <aside
           aria-label="Developer statement and technical focus"
-          className="relative w-full max-w-[440px] md:mt-2 lg:mt-0 lg:w-[270px] lg:max-w-[275px] lg:pb-12 xl:w-[305px] xl:max-w-[310px] xl:pb-14"
+          className="relative w-full max-w-[440px] md:mt-2 lg:mt-0 lg:w-[260px] lg:max-w-[265px] lg:pb-6 xl:w-[295px] xl:max-w-[300px] xl:pb-8 2xl:w-[320px] 2xl:max-w-[325px]"
         >
           {/* Soft dark legibility backing for right column */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-x-6 -inset-y-5 -z-10 rounded-3xl opacity-85 blur-2xl"
+            className="pointer-events-none absolute -inset-x-6 top-[22%] -bottom-5 -z-10 rounded-3xl opacity-85 blur-2xl"
             style={{
               background:
                 "radial-gradient(ellipse at 55% 55%, rgba(8, 6, 9, 0.9) 0%, rgba(8, 6, 9, 0.55) 60%, transparent 85%)",
@@ -181,13 +187,13 @@ export function HeroSection() {
           </div>
 
           {/* Real Verifiable Technical Focus (3 Clean Editorial Rows) */}
-          <div className="animate-hero-fade delay-500 mt-8 divide-y divide-white/[0.1] border-t border-white/[0.1]">
+          <div className="animate-hero-fade delay-500 mt-9 divide-y divide-white/[0.1] border-t border-white/[0.1] xl:mt-11">
             {HERO_HIGHLIGHTS.map((item) => (
               <div
                 key={item.key}
-                className="grid grid-cols-[106px_minmax(0,1fr)] items-center gap-4 py-4 xl:grid-cols-[118px_minmax(0,1fr)]"
+                className="grid grid-cols-[100px_minmax(0,1fr)] items-center gap-4 py-4.5 xl:grid-cols-[116px_minmax(0,1fr)] xl:py-5"
               >
-                <span className="font-display text-[2rem] leading-none tracking-[0.02em] text-[#E50920] uppercase xl:text-[2.25rem]">
+                <span className="font-display text-[2.05rem] leading-none tracking-[0.02em] text-[#E50920] uppercase xl:text-[2.4rem]">
                   {item.key}
                 </span>
                 <div className="font-mono text-[10px] leading-[1.55] tracking-[0.16em] text-white/75 uppercase">
