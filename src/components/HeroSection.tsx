@@ -113,9 +113,9 @@ export function HeroSection() {
       {/* ========================================================
           LAYER 4: Balanced Three-Column Editorial Foreground
          ======================================================== */}
-      <div className="relative z-30 mx-auto grid w-full max-w-[1640px] grid-cols-1 gap-10 px-5 pt-4 pb-14 sm:px-8 sm:pb-20 md:grid-cols-2 md:items-start md:gap-10 md:pt-2 md:pb-24 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-16 xl:px-14 xl:pb-20 2xl:px-16 2xl:pb-24">
+      <div className="relative z-30 mx-auto grid w-full max-w-[1640px] grid-cols-1 gap-10 px-5 pt-4 pb-14 sm:px-8 sm:pb-20 md:grid-cols-2 md:items-start md:gap-10 md:pt-2 md:pb-24 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-4 xl:px-14 xl:pb-4 2xl:px-16 2xl:pb-5">
         {/* LEFT COLUMN — Greeting, Name, Role, Intro & Availability */}
-        <div className="relative w-full max-w-[440px] lg:max-w-[330px] lg:translate-y-6 xl:max-w-[385px] xl:translate-y-8 2xl:max-w-[410px] 2xl:translate-y-10">
+        <div className="relative w-full max-w-[440px] lg:max-w-[330px] xl:max-w-[385px] 2xl:max-w-[410px]">
           {/* Soft dark legibility backing behind intro text (keeps PO letters above bright & clear) */}
           <div
             aria-hidden="true"
@@ -164,7 +164,7 @@ export function HeroSection() {
         {/* RIGHT COLUMN — Editorial Statement & Verifiable Core Focus (No Fake Stats) */}
         <aside
           aria-label="Developer statement and technical focus"
-          className="relative w-full max-w-[440px] md:mt-2 lg:mt-0 lg:w-[260px] lg:max-w-[265px] lg:pb-6 xl:w-[295px] xl:max-w-[300px] xl:pb-8 2xl:w-[320px] 2xl:max-w-[325px]"
+          className="relative w-full max-w-[440px] md:mt-2 lg:mt-0 lg:w-[260px] lg:max-w-[265px] lg:pb-4 xl:w-[295px] xl:max-w-[300px] xl:pb-5 2xl:w-[320px] 2xl:max-w-[325px] 2xl:pb-6"
         >
           {/* Soft dark legibility backing for right column */}
           <div
