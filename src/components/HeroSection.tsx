@@ -115,7 +115,7 @@ export function HeroSection() {
          ======================================================== */}
       <div className="relative z-30 mx-auto grid w-full max-w-[1640px] grid-cols-1 gap-10 px-5 pt-2 pb-24 sm:px-8 sm:pb-24 md:grid-cols-2 md:items-start md:gap-10 lg:flex lg:min-h-[100svh] lg:items-end lg:justify-between lg:gap-0 lg:px-10 lg:pt-28 lg:pb-16 xl:px-14 xl:pb-20 2xl:px-16 2xl:pb-24">
         {/* LEFT COLUMN — Greeting, Name, Role, Intro & Availability */}
-        <div className="relative max-w-[440px] lg:max-w-[330px] xl:max-w-[385px] 2xl:max-w-[410px]">
+        <div className="relative max-w-[440px] lg:max-w-[330px] lg:translate-y-6 xl:max-w-[385px] xl:translate-y-8 2xl:max-w-[410px] 2xl:translate-y-10">
           {/* Soft dark legibility backing behind intro text (keeps PO letters above bright & clear) */}
           <div
             aria-hidden="true"
@@ -126,20 +126,23 @@ export function HeroSection() {
             }}
           />
 
-          {/* Script Greeting */}
-          <p className="animate-hero-fade delay-100 font-script text-[2.7rem] leading-none text-white/95 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-[3.25rem] lg:text-[3.45rem] xl:text-[3.9rem] 2xl:text-[4.2rem]">
-            {PORTFOLIO_DATA.greeting}
-          </p>
+          {/* Introduction Group — Script Greeting + Stacked Display Name */}
+          <div className="pt-3 sm:pt-4 lg:pt-2">
+            {/* Script Greeting */}
+            <p className="animate-hero-fade delay-100 font-script text-[2.7rem] leading-[1.08] text-white/95 drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)] sm:text-[3.25rem] lg:text-[3.45rem] xl:text-[3.9rem] 2xl:text-[4.2rem]">
+              {PORTFOLIO_DATA.greeting}
+            </p>
 
-          {/* Bold Stacked Display Name */}
-          <h1 className="animate-hero-fade delay-200 -mt-1.5 font-display text-[4.15rem] leading-[0.85] font-normal tracking-[0.015em] uppercase sm:text-[5rem] lg:text-[5.55rem] xl:text-[6.55rem] 2xl:text-[7.1rem]">
-            <span className="block text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
-              {PORTFOLIO_DATA.firstName}
-            </span>
-            <span className="block bg-gradient-to-b from-[#ff2e39] via-[#e21b24] to-[#b51119] bg-clip-text text-transparent drop-shadow-[0_6px_26px_rgba(220,30,38,0.35)]">
-              {PORTFOLIO_DATA.lastName}
-            </span>
-          </h1>
+            {/* Bold Stacked Display Name */}
+            <h1 className="animate-hero-fade delay-200 -mt-2.5 font-display text-[4.15rem] leading-[0.85] font-normal tracking-[0.015em] uppercase sm:text-[5rem] lg:text-[5.55rem] xl:text-[6.55rem] 2xl:text-[7.1rem]">
+              <span className="block text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
+                {PORTFOLIO_DATA.firstName}
+              </span>
+              <span className="block bg-gradient-to-b from-[#ff2e39] via-[#e21b24] to-[#b51119] bg-clip-text text-transparent drop-shadow-[0_6px_26px_rgba(220,30,38,0.35)]">
+                {PORTFOLIO_DATA.lastName}
+              </span>
+            </h1>
+          </div>
 
           {/* Role Line */}
           <p className="animate-hero-fade delay-300 mt-4 font-mono text-[11px] font-semibold tracking-[0.22em] text-[#E50920] uppercase sm:text-xs">
